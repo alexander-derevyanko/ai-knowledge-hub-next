@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -11,7 +12,10 @@ import {
   Post,
   Query,
   UseGuards,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 import { AuthGuard } from '../auth/guards/auth.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
@@ -19,15 +23,13 @@ import { resolveOrganizationId } from '../organizations/utils/resolve-organizati
 import type { AuthenticatedUser } from '../auth/types/authenticated-user.type.js';
 
 import { DocumentsService } from './documents.service.js';
-import type {
-  CreateDocumentInput,
-  FindAllDocumentsInput,
-  UpdateDocumentInput,
-} from './documents.service.js';
+import type { FindAllDocumentsInput, UpdateDocumentInput } from './documents.service.js';
 
 import { CreateDocumentDto } from './dto/create-document.dto.js';
 import { UpdateDocumentDto } from './dto/update-document.dto.js';
 import { FindAllDocumentsDto } from './dto/find-all-documents.dto.js';
+
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 @Controller('documents')
 @UseGuards(AuthGuard)
@@ -64,25 +66,38 @@ export class DocumentsController {
   }
 
   @Post()
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: MAX_FILE_SIZE,
+        files: 1,
+        fields: 4,
+        parts: 5,
+      },
+    }),
+  )
   createDocument(
+    @UploadedFile() file: Express.Multer.File | undefined,
     @Body() dto: CreateDocumentDto,
     @CurrentUser() user: AuthenticatedUser,
     @Headers('x-organization-id') requestedOrganizationId?: string,
   ) {
+    if (!file) {
+      throw new BadRequestException({
+        code: 'FILE_REQUIRED',
+        message: 'A file must be uploaded',
+      });
+    }
+
     const organizationId = resolveOrganizationId(user, requestedOrganizationId);
 
-    const input: CreateDocumentInput = {
+    return this.documentsService.createDocument({
       title: dto.title,
       category: dto.category,
-      type: dto.type,
-      fileName: dto.fileName,
-      mimeType: dto.mimeType,
-      sizeBytes: dto.sizeBytes,
+      file,
       organizationId,
       uploadedById: user.id,
-    };
-
-    return this.documentsService.createDocument(input);
+    });
   }
 
   @Patch(':id')

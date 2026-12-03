@@ -87,3 +87,6 @@ next-env.d.ts
 
 # Prisma generated client
 backend/src/generated/prisma/
+
+# Uploaded files
+/backend/storage/

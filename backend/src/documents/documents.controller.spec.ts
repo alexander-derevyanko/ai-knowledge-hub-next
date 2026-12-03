@@ -53,6 +53,13 @@ const userWithTwoOrganizations = {
   ],
 } as AuthenticatedUser;
 
+const uploadedPdfFile = {
+  originalname: 'nestjs-architecture.pdf',
+  mimetype: 'application/pdf',
+  size: 1024,
+  buffer: Buffer.from('%PDF-1.7\nTest PDF content'),
+} as Express.Multer.File;
+
 describe('DocumentsController', () => {
   const documentsService = {
     getModuleInfo: vi.fn(),
@@ -129,33 +136,25 @@ describe('DocumentsController', () => {
   });
 
   describe('createDocument', () => {
-    it('should derive organizationId from the authenticated user context', async () => {
+    it('should derive organizationId and uploadedById from the authenticated user context', async () => {
       const dto = {
         title: 'NestJS Architecture',
         category: 'DEVELOPMENT',
-        type: 'PDF',
-        fileName: 'nestjs-architecture.pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: 1024,
       } as CreateDocumentDto;
 
       const expectedInput: CreateDocumentInput = {
         title: dto.title,
         category: dto.category,
-        type: dto.type,
-        fileName: dto.fileName,
-        mimeType: dto.mimeType,
-        sizeBytes: dto.sizeBytes,
+        file: uploadedPdfFile,
         organizationId: organizationA.id,
         uploadedById: userWithOneOrganization.id,
       };
 
-      await controller.createDocument(dto, userWithOneOrganization);
+      await controller.createDocument(uploadedPdfFile, dto, userWithOneOrganization);
 
       expect(documentsService.createDocument).toHaveBeenCalledWith(expectedInput);
     });
   });
-
   describe('updateDocument', () => {
     it('should update a document within the selected organization', async () => {
       const dto = {

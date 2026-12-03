@@ -85,6 +85,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
         return 'NOT_FOUND';
       case HttpStatus.CONFLICT:
         return 'CONFLICT';
+      case HttpStatus.PAYLOAD_TOO_LARGE:
+        return 'FILE_TOO_LARGE';
       default:
         return 'HTTP_ERROR';
     }

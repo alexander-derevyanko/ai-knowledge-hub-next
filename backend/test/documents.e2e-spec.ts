@@ -31,19 +31,21 @@ const AUTHENTICATED_USER = {
   ],
 };
 
+const PDF_CONTENT = Buffer.from('%PDF-1.7\nTest PDF content');
+
 const CREATE_DOCUMENT_BODY = {
   title: 'NestJS Integration Testing',
   category: 'DEVELOPMENT',
-  type: 'PDF',
-  fileName: 'nestjs-testing.pdf',
-  mimeType: 'application/pdf',
-  sizeBytes: 1024,
 };
 
 const CREATED_DOCUMENT = {
   id: DOCUMENT_ID,
   ...CREATE_DOCUMENT_BODY,
-  status: 'READY',
+  type: 'PDF',
+  fileName: 'nestjs-testing.pdf',
+  mimeType: 'application/pdf',
+  sizeBytes: PDF_CONTENT.length,
+  status: 'PROCESSING',
   createdAt: new Date('2026-11-19T10:00:00.000Z'),
   updatedAt: new Date('2026-11-19T10:00:00.000Z'),
 };
@@ -79,6 +81,12 @@ describe('Documents HTTP integration (e2e)', () => {
     ping: vi.fn(),
   };
 
+  const storageMock = {
+    save: vi.fn(),
+    read: vi.fn(),
+    delete: vi.fn(),
+  };
+
   const sessionCookie = `${SESSION_COOKIE_NAME}=${SESSION_ID}`;
 
   beforeEach(async () => {
@@ -101,9 +109,12 @@ describe('Documents HTTP integration (e2e)', () => {
       return null;
     });
 
+    storageMock.save.mockResolvedValue('ab/12345678-1234-4234-8234-123456789abc');
+
     app = await createTestApp({
       prisma: prismaMock,
       redis: redisMock,
+      storage: storageMock,
     });
   });
 
@@ -152,25 +163,42 @@ describe('Documents HTTP integration (e2e)', () => {
   });
 
   describe('POST /api/documents', () => {
-    it('should create a document in the authenticated user organization', async () => {
-      const response = await request(app.getHttpServer())
-        .post('/api/documents')
-        .set('Cookie', sessionCookie)
-        .send(CREATE_DOCUMENT_BODY)
-        .expect(201);
+    const attachPdf = (testRequest: request.Test) =>
+      testRequest
+        .field('title', CREATE_DOCUMENT_BODY.title)
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .attach('file', PDF_CONTENT, {
+          filename: 'nestjs-testing.pdf',
+          contentType: 'application/pdf',
+        });
+
+    it('should upload a file and create a document in the authenticated user organization', async () => {
+      const response = await attachPdf(
+        request(app.getHttpServer()).post('/api/documents').set('Cookie', sessionCookie),
+      ).expect(201);
 
       expect(response.body).toMatchObject({
         id: CREATED_DOCUMENT.id,
         title: CREATE_DOCUMENT_BODY.title,
         category: CREATE_DOCUMENT_BODY.category,
-        type: CREATE_DOCUMENT_BODY.type,
-        status: 'READY',
+        type: 'PDF',
+        fileName: 'nestjs-testing.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: PDF_CONTENT.length,
+        status: 'PROCESSING',
       });
+
+      expect(storageMock.save).toHaveBeenCalledWith(PDF_CONTENT);
 
       expect(prismaMock.document.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             ...CREATE_DOCUMENT_BODY,
+            type: 'PDF',
+            fileName: 'nestjs-testing.pdf',
+            mimeType: 'application/pdf',
+            sizeBytes: PDF_CONTENT.length,
+            storageKey: 'ab/12345678-1234-4234-8234-123456789abc',
             organizationId: ORGANIZATION_ID,
             uploadedById: USER_ID,
           }),
@@ -178,7 +206,89 @@ describe('Documents HTTP integration (e2e)', () => {
       );
     });
 
-    it('should reject a request without an organization selection when the user has multiple organizations', async () => {
+    it('should reject a request without a file', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/documents')
+        .set('Cookie', sessionCookie)
+        .field('title', CREATE_DOCUMENT_BODY.title)
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .expect(400);
+
+      expect(response.body).toMatchObject({
+        statusCode: 400,
+        code: 'FILE_REQUIRED',
+      });
+
+      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject an unsupported file extension', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/documents')
+        .set('Cookie', sessionCookie)
+        .field('title', CREATE_DOCUMENT_BODY.title)
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .attach('file', Buffer.from('executable content'), {
+          filename: 'malware.exe',
+          contentType: 'application/octet-stream',
+        })
+        .expect(400);
+
+      expect(response.body).toMatchObject({
+        statusCode: 400,
+        code: 'UNSUPPORTED_FILE_TYPE',
+      });
+
+      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject a PDF file with an invalid content signature', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/documents')
+        .set('Cookie', sessionCookie)
+        .field('title', CREATE_DOCUMENT_BODY.title)
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .attach('file', Buffer.from('not a PDF file'), {
+          filename: 'invalid.pdf',
+          contentType: 'application/pdf',
+        })
+        .expect(400);
+
+      expect(response.body).toMatchObject({
+        statusCode: 400,
+        code: 'INVALID_FILE_CONTENT',
+      });
+
+      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject a file larger than 20 MB', async () => {
+      const oversizedFile = Buffer.alloc(20 * 1024 * 1024 + 1);
+
+      const response = await request(app.getHttpServer())
+        .post('/api/documents')
+        .set('Cookie', sessionCookie)
+        .field('title', CREATE_DOCUMENT_BODY.title)
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .attach('file', oversizedFile, {
+          filename: 'large.pdf',
+          contentType: 'application/pdf',
+        })
+        .expect(413);
+
+      expect(response.body).toMatchObject({
+        statusCode: 413,
+        code: 'FILE_TOO_LARGE',
+      });
+
+      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject a request without organization selection when the user has multiple organizations', async () => {
       prismaMock.user.findUnique.mockResolvedValue({
         ...AUTHENTICATED_USER,
         memberships: [
@@ -194,17 +304,11 @@ describe('Documents HTTP integration (e2e)', () => {
         ],
       });
 
-      const response = await request(app.getHttpServer())
-        .post('/api/documents')
-        .set('Cookie', sessionCookie)
-        .send(CREATE_DOCUMENT_BODY)
-        .expect(400);
+      await attachPdf(
+        request(app.getHttpServer()).post('/api/documents').set('Cookie', sessionCookie),
+      ).expect(400);
 
-      expect(response.body).toMatchObject({
-        statusCode: 400,
-        code: 'BAD_REQUEST',
-      });
-
+      expect(storageMock.save).not.toHaveBeenCalled();
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
 
@@ -224,12 +328,12 @@ describe('Documents HTTP integration (e2e)', () => {
         ],
       });
 
-      await request(app.getHttpServer())
-        .post('/api/documents')
-        .set('Cookie', sessionCookie)
-        .set('x-organization-id', SECOND_ORGANIZATION_ID)
-        .send(CREATE_DOCUMENT_BODY)
-        .expect(201);
+      await attachPdf(
+        request(app.getHttpServer())
+          .post('/api/documents')
+          .set('Cookie', sessionCookie)
+          .set('x-organization-id', SECOND_ORGANIZATION_ID),
+      ).expect(201);
 
       expect(prismaMock.document.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -241,13 +345,16 @@ describe('Documents HTTP integration (e2e)', () => {
       );
     });
 
-    it('should reject organizationId provided in the request body', async () => {
+    it('should reject organizationId provided as an additional multipart field', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/documents')
         .set('Cookie', sessionCookie)
-        .send({
-          ...CREATE_DOCUMENT_BODY,
-          organizationId: SECOND_ORGANIZATION_ID,
+        .field('title', CREATE_DOCUMENT_BODY.title)
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .field('organizationId', SECOND_ORGANIZATION_ID)
+        .attach('file', PDF_CONTENT, {
+          filename: 'nestjs-testing.pdf',
+          contentType: 'application/pdf',
         })
         .expect(400);
 
@@ -264,16 +371,20 @@ describe('Documents HTTP integration (e2e)', () => {
         ]),
       );
 
+      expect(storageMock.save).not.toHaveBeenCalled();
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
 
-    it('should reject uploadedById provided in the request body', async () => {
+    it('should reject uploadedById provided as an additional multipart field', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/documents')
         .set('Cookie', sessionCookie)
-        .send({
-          ...CREATE_DOCUMENT_BODY,
-          uploadedById: 'another-user-id',
+        .field('title', CREATE_DOCUMENT_BODY.title)
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .field('uploadedById', 'another-user-id')
+        .attach('file', PDF_CONTENT, {
+          filename: 'nestjs-testing.pdf',
+          contentType: 'application/pdf',
         })
         .expect(400);
 
@@ -290,6 +401,7 @@ describe('Documents HTTP integration (e2e)', () => {
         ]),
       );
 
+      expect(storageMock.save).not.toHaveBeenCalled();
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
   });

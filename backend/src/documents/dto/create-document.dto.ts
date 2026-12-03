@@ -1,29 +1,14 @@
-import { IsEnum, IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsEnum, IsNotEmpty, IsString } from 'class-validator';
 
-import { DocumentCategory, DocumentType } from '../../generated/prisma/client.js';
+import { DocumentCategory } from '../../generated/prisma/client.js';
 
 export class CreateDocumentDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty()
   title!: string;
 
   @IsEnum(DocumentCategory)
-  @IsNotEmpty()
   category!: DocumentCategory;
-
-  @IsEnum(DocumentType)
-  @IsNotEmpty()
-  type!: DocumentType;
-
-  @IsString()
-  @IsNotEmpty()
-  fileName!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  mimeType!: string;
-
-  @IsInt()
-  @Min(1)
-  sizeBytes!: number;
 }

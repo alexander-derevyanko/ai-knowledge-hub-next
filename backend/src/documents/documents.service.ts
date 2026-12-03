@@ -1,12 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 
+import { StorageService } from '../storage/storage.service.js';
+import { getDocumentFileMetadata } from './utils/get-document-file-metadata.js';
 import { PrismaService } from '../database/prisma.service.js';
-import type {
-  DocumentCategory,
-  DocumentStatus,
-  DocumentType,
-  Prisma,
-} from '../generated/prisma/client.js';
+import type { DocumentCategory, DocumentStatus, Prisma } from '../generated/prisma/client.js';
 
 type DocumentsModuleInfo = {
   name: string;
@@ -30,10 +27,7 @@ export type FindAllDocumentsInput = {
 export type CreateDocumentInput = {
   title: string;
   category: DocumentCategory;
-  type: DocumentType;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
+  file: Express.Multer.File;
   organizationId: string;
   uploadedById: string;
 };
@@ -44,7 +38,12 @@ export type UpdateDocumentInput = {
 
 @Injectable()
 export class DocumentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(DocumentsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storageService: StorageService,
+  ) {}
 
   getModuleInfo(): DocumentsModuleInfo {
     return {
@@ -152,30 +151,48 @@ export class DocumentsService {
   }
 
   async createDocument(input: CreateDocumentInput) {
-    return this.prisma.document.create({
-      data: {
-        title: input.title,
-        category: input.category,
-        type: input.type,
-        fileName: input.fileName,
-        mimeType: input.mimeType,
-        sizeBytes: input.sizeBytes,
-        organizationId: input.organizationId,
-        uploadedById: input.uploadedById,
-      },
-      select: {
-        id: true,
-        title: true,
-        category: true,
-        type: true,
-        status: true,
-        fileName: true,
-        mimeType: true,
-        sizeBytes: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+    const fileMetadata = getDocumentFileMetadata(input.file);
+
+    const storageKey = await this.storageService.save(input.file.buffer);
+
+    try {
+      return await this.prisma.document.create({
+        data: {
+          title: input.title,
+          category: input.category,
+          type: fileMetadata.type,
+          fileName: fileMetadata.fileName,
+          mimeType: fileMetadata.mimeType,
+          sizeBytes: fileMetadata.sizeBytes,
+          storageKey,
+          organizationId: input.organizationId,
+          uploadedById: input.uploadedById,
+        },
+        select: {
+          id: true,
+          title: true,
+          category: true,
+          type: true,
+          status: true,
+          fileName: true,
+          mimeType: true,
+          sizeBytes: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    } catch (error) {
+      try {
+        await this.storageService.delete(storageKey);
+      } catch (cleanupError) {
+        this.logger.error(
+          `Failed to clean up uploaded file: ${storageKey}`,
+          cleanupError instanceof Error ? cleanupError.stack : undefined,
+        );
+      }
+
+      throw error;
+    }
   }
 
   async updateDocument(id: string, organizationId: string, input: UpdateDocumentInput) {

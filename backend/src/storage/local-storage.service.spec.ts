@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConfigService } from '@nestjs/config';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import type { Readable } from 'node:stream';
+
+import { LocalStorageService } from './local-storage.service.js';
+
+async function readStream(stream: Readable): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+
+  for await (const chunk of stream) {
+    chunks.push(Buffer.from(chunk));
+  }
+
+  return Buffer.concat(chunks);
+}
+
+describe('LocalStorageService', () => {
+  let service: LocalStorageService;
+  let uploadsDirectory: string;
+
+  beforeEach(async () => {
+    uploadsDirectory = await mkdtemp(join(tmpdir(), 'akh-storage-'));
+
+    const configService = {
+      get: vi.fn().mockReturnValue(uploadsDirectory),
+    } as unknown as ConfigService;
+
+    service = new LocalStorageService(configService);
+  });
+
+  afterEach(async () => {
+    await rm(uploadsDirectory, { recursive: true, force: true });
+  });
+
+  describe('save', () => {
+    it('should save content and return a valid storage key', async () => {
+      const content = Buffer.from('test document');
+
+      const storageKey = await service.save(content);
+
+      expect(storageKey).toMatch(/^[a-f0-9]{2}\/[a-f0-9-]{36}$/i);
+
+      const savedContent = await readFile(resolve(uploadsDirectory, storageKey));
+
+      expect(savedContent).toEqual(content);
+    });
+  });
+
+  describe('read', () => {
+    it('should return a readable stream with saved content', async () => {
+      const content = Buffer.from('test document');
+      const storageKey = await service.save(content);
+
+      const stream = service.read(storageKey);
+      const result = await readStream(stream);
+
+      expect(result).toEqual(content);
+    });
+
+    it('should reject an invalid storage key', () => {
+      expect(() => service.read('../../outside.txt')).toThrow('Invalid storage key');
+    });
+  });
+
+  describe('delete', () => {
+    it('should delete the stored file', async () => {
+      const content = Buffer.from('test document');
+      const storageKey = await service.save(content);
+
+      await service.delete(storageKey);
+
+      await expect(readFile(resolve(uploadsDirectory, storageKey))).rejects.toMatchObject({
+        code: 'ENOENT',
+      });
+    });
+  });
+});
