@@ -54,14 +54,14 @@ describe('LocalStorageService', () => {
       const content = Buffer.from('test document');
       const storageKey = await service.save(content);
 
-      const stream = service.read(storageKey);
+      const stream = await service.read(storageKey);
       const result = await readStream(stream);
 
       expect(result).toEqual(content);
     });
 
-    it('should reject an invalid storage key', () => {
-      expect(() => service.read('../../outside.txt')).toThrow('Invalid storage key');
+    it('should reject an invalid storage key', async () => {
+      await expect(() => service.read('../../outside.txt')).rejects.toThrow('Invalid storage key');
     });
   });
 

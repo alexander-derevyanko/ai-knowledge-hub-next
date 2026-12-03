@@ -5,12 +5,14 @@ import {
   Delete,
   Get,
   Headers,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
   Patch,
   Post,
   Query,
+  StreamableFile,
   UseGuards,
   UploadedFile,
   UseInterceptors,
@@ -30,6 +32,19 @@ import { UpdateDocumentDto } from './dto/update-document.dto.js';
 import { FindAllDocumentsDto } from './dto/find-all-documents.dto.js';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
+
+function encodeFileName(fileName: string): string {
+  return encodeURIComponent(fileName).replace(
+    /['()*]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+function createContentDisposition(fileName: string): string {
+  const fallbackFileName = fileName.replace(/[^\x20-\x7E]|["\\]/g, '_');
+
+  return `attachment; filename="${fallbackFileName}"; filename*=UTF-8''${encodeFileName(fileName)}`;
+}
 
 @Controller('documents')
 @UseGuards(AuthGuard)
@@ -52,6 +67,24 @@ export class DocumentsController {
     const input: FindAllDocumentsInput = query;
 
     return this.documentsService.findAll(organizationId, input);
+  }
+
+  @Get(':id/file')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async downloadFile(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Headers('x-organization-id') requestedOrganizationId?: string,
+  ): Promise<StreamableFile> {
+    const organizationId = resolveOrganizationId(user, requestedOrganizationId);
+    const documentFile = await this.documentsService.getFile(id, organizationId);
+
+    return new StreamableFile(documentFile.stream, {
+      type: documentFile.mimeType,
+      disposition: createContentDisposition(documentFile.fileName),
+      length: documentFile.sizeBytes,
+    });
   }
 
   @Get(':id')

@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { Readable } from 'node:stream';
 
 import { StorageService } from '../storage/storage.service.js';
 import { getDocumentFileMetadata } from './utils/get-document-file-metadata.js';
@@ -35,6 +36,17 @@ export type CreateDocumentInput = {
 export type UpdateDocumentInput = {
   title?: string;
 };
+
+export type DocumentFile = {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  stream: Readable;
+};
+
+function isFileNotFoundError(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
+}
 
 @Injectable()
 export class DocumentsService {
@@ -148,6 +160,52 @@ export class DocumentsService {
     }
 
     return document;
+  }
+
+  async getFile(id: string, organizationId: string): Promise<DocumentFile> {
+    const document = await this.prisma.document.findFirst({
+      where: { id, organizationId },
+      select: {
+        fileName: true,
+        mimeType: true,
+        sizeBytes: true,
+        storageKey: true,
+      },
+    });
+
+    if (!document) {
+      throw new NotFoundException({
+        code: 'DOCUMENT_NOT_FOUND',
+        message: 'Document not found',
+      });
+    }
+
+    if (!document.storageKey) {
+      throw new NotFoundException({
+        code: 'DOCUMENT_FILE_NOT_FOUND',
+        message: 'Document file not found',
+      });
+    }
+
+    try {
+      const stream = await this.storageService.read(document.storageKey);
+
+      return {
+        fileName: document.fileName,
+        mimeType: document.mimeType,
+        sizeBytes: document.sizeBytes,
+        stream,
+      };
+    } catch (error) {
+      if (isFileNotFoundError(error)) {
+        throw new NotFoundException({
+          code: 'DOCUMENT_FILE_NOT_FOUND',
+          message: 'Document file not found',
+        });
+      }
+
+      throw error;
+    }
   }
 
   async createDocument(input: CreateDocumentInput) {

@@ -1,5 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { Readable } from 'node:stream';
+import type { Response } from 'superagent';
 
 import { SESSION_COOKIE_NAME } from '../src/auth/constants/session.constants.js';
 import { createTestApp } from './helpers/create-test-app.js';
@@ -46,6 +48,7 @@ const CREATED_DOCUMENT = {
   mimeType: 'application/pdf',
   sizeBytes: PDF_CONTENT.length,
   status: 'PROCESSING',
+  storageKey: 'ab/12345678-1234-4234-8234-123456789abc',
   createdAt: new Date('2026-11-19T10:00:00.000Z'),
   updatedAt: new Date('2026-11-19T10:00:00.000Z'),
 };
@@ -54,6 +57,23 @@ const SECOND_DOCUMENT = {
   ...CREATED_DOCUMENT,
   id: 'second-document-id',
   title: 'Another document',
+};
+
+const binaryParser = (
+  response: Response,
+  callback: (error: Error | null, body?: Buffer) => void,
+) => {
+  const chunks: Buffer[] = [];
+
+  response.on('data', (chunk: Buffer | string) => {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  });
+
+  response.on('end', () => {
+    callback(null, Buffer.concat(chunks));
+  });
+
+  response.on('error', callback);
 };
 
 describe('Documents HTTP integration (e2e)', () => {
@@ -110,6 +130,7 @@ describe('Documents HTTP integration (e2e)', () => {
     });
 
     storageMock.save.mockResolvedValue('ab/12345678-1234-4234-8234-123456789abc');
+    storageMock.read.mockResolvedValue(Readable.from([PDF_CONTENT]));
 
     app = await createTestApp({
       prisma: prismaMock,
@@ -737,6 +758,100 @@ describe('Documents HTTP integration (e2e)', () => {
           id: DOCUMENT_ID,
           organizationId: ORGANIZATION_ID,
         },
+      });
+    });
+  });
+
+  describe('GET /api/documents/:id/file', () => {
+    it('should stream a file belonging to the authenticated organization', async () => {
+      const response = await request(app.getHttpServer())
+        .get(`/api/documents/${DOCUMENT_ID}/file`)
+        .set('Cookie', sessionCookie)
+        .buffer(true)
+        .parse(binaryParser)
+        .expect(200);
+
+      expect(response.headers['content-type']).toContain('application/pdf');
+      expect(response.headers['content-disposition']).toContain('attachment');
+      expect(response.headers['content-disposition']).toContain('nestjs-testing.pdf');
+      expect(response.headers['cache-control']).toBe('private, no-store');
+      expect(response.headers['x-content-type-options']).toBe('nosniff');
+
+      expect(response.body).toEqual(PDF_CONTENT);
+
+      expect(prismaMock.document.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: DOCUMENT_ID,
+            organizationId: ORGANIZATION_ID,
+          },
+          select: {
+            fileName: true,
+            mimeType: true,
+            sizeBytes: true,
+            storageKey: true,
+          },
+        }),
+      );
+
+      expect(storageMock.read).toHaveBeenCalledWith(CREATED_DOCUMENT.storageKey);
+    });
+
+    it('should reject a request without a session cookie', async () => {
+      await request(app.getHttpServer()).get(`/api/documents/${DOCUMENT_ID}/file`).expect(401);
+
+      expect(prismaMock.document.findFirst).not.toHaveBeenCalled();
+      expect(storageMock.read).not.toHaveBeenCalled();
+    });
+
+    it('should return DOCUMENT_NOT_FOUND for a document outside the authenticated organization', async () => {
+      prismaMock.document.findFirst.mockResolvedValue(null);
+
+      const response = await request(app.getHttpServer())
+        .get(`/api/documents/${DOCUMENT_ID}/file`)
+        .set('Cookie', sessionCookie)
+        .expect(404);
+
+      expect(response.body).toMatchObject({
+        code: 'DOCUMENT_NOT_FOUND',
+        message: 'Document not found',
+      });
+
+      expect(storageMock.read).not.toHaveBeenCalled();
+    });
+
+    it('should return DOCUMENT_FILE_NOT_FOUND when the document has no storage key', async () => {
+      prismaMock.document.findFirst.mockResolvedValue({
+        ...CREATED_DOCUMENT,
+        storageKey: null,
+      });
+
+      const response = await request(app.getHttpServer())
+        .get(`/api/documents/${DOCUMENT_ID}/file`)
+        .set('Cookie', sessionCookie)
+        .expect(404);
+
+      expect(response.body).toMatchObject({
+        code: 'DOCUMENT_FILE_NOT_FOUND',
+        message: 'Document file not found',
+      });
+
+      expect(storageMock.read).not.toHaveBeenCalled();
+    });
+
+    it('should return DOCUMENT_FILE_NOT_FOUND when the physical file is missing', async () => {
+      storageMock.read.mockRejectedValue(
+        Object.assign(new Error('File not found'), { code: 'ENOENT' }),
+      );
+
+      const response = await request(app.getHttpServer())
+        .get(`/api/documents/${DOCUMENT_ID}/file`)
+        .set('Cookie', sessionCookie)
+        .expect(404);
+
+      expect(response.body).toMatchObject({
+        code: 'DOCUMENT_FILE_NOT_FOUND',
+        message: 'Document file not found',
       });
     });
   });

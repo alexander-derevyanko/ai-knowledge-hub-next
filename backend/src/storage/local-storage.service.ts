@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createReadStream } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { open, mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
@@ -36,10 +35,11 @@ export class LocalStorageService extends StorageService {
     return storageKey;
   }
 
-  read(storageKey: string): Readable {
+  async read(storageKey: string): Promise<Readable> {
     const filePath = this.resolveStoragePath(storageKey);
+    const fileHandle = await open(filePath, 'r');
 
-    return createReadStream(filePath);
+    return fileHandle.createReadStream();
   }
 
   async delete(storageKey: string): Promise<void> {
