@@ -4,43 +4,142 @@
 
 Build a full-stack AI-powered knowledge workspace that combines document management, document processing, semantic search, retrieval-augmented generation, and AI-assisted workflows.
 
-The project is developed incrementally with a focus on practical engineering experience, maintainable architecture, and production-oriented development.
+The project is developed incrementally with a focus on practical engineering experience, maintainable architecture, AI-assisted development, and production-oriented engineering practices.
+
+## Current Release
+
+[v0.5.0 — Application Foundation & Document Management](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/releases/tag/v0.5.0)
+
+The first official release consolidates the functionality implemented during Week 1–5.
+
+Detailed release history is maintained in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Development Milestones
 
 Milestones represent development phases rather than strict calendar deadlines.
 
-| Milestone | Focus                                   | Status    |
-| --------- | --------------------------------------- | --------- |
-| Week 1    | React and TypeScript Foundation         | Completed |
-| Week 2    | Next.js App Router                      | Completed |
-| Week 3    | NestJS, PostgreSQL, and Redis           | Completed |
-| Week 4    | Frontend and Backend Integration        | Completed |
-| Week 5    | Document Upload and Storage             | Completed |
-| Week 6    | Document Processing and Text Extraction | Planned   |
-| Week 7    | Background Jobs                         | Planned   |
-| Week 8    | Embeddings and Vector Search            | Planned   |
-| Week 9    | RAG Pipeline                            | Planned   |
-| Week 10   | AI Chat                                 | Planned   |
-| Week 11   | Agents                                  | Planned   |
-| Week 12   | MCP Integrations                        | Planned   |
-| Week 13   | Evaluation, Production, and Portfolio   | Planned   |
+| Milestone      | Focus                                              | Status    |
+| -------------- | -------------------------------------------------- | --------- |
+| Week 1         | React and TypeScript Foundation                    | Completed |
+| Week 2         | Next.js App Router                                 | Completed |
+| Week 3         | NestJS, PostgreSQL, and Redis                      | Completed |
+| Week 4         | Frontend and Backend Integration                   | Completed |
+| Week 5         | Document Upload and Storage                        | Completed |
+| Intermediate   | Engineering Foundation and AI-Assisted Development | Planned   |
+| Parallel Track | Frontend Redesign and Design System                | Planned   |
+| Week 6         | Document Processing and Text Extraction            | Planned   |
+| Week 7         | Background Jobs                                    | Planned   |
+| Week 8         | Embeddings and Vector Search                       | Planned   |
+| Week 9         | RAG Pipeline                                       | Planned   |
+| Week 10        | AI Chat                                            | Planned   |
+| Week 11        | Agents                                             | Planned   |
+| Week 12        | MCP Integrations                                   | Planned   |
+| Week 13        | Evaluation, Production, and Portfolio              | Planned   |
 
-## Intermediate Engineering Milestones
+## Engineering Foundation and AI-Assisted Development
 
-Technical improvements may be implemented between the main development milestones.
+This intermediate milestone establishes the engineering practices, development tooling, and infrastructure required for the remaining project milestones.
 
-The next proposed engineering milestone is streaming document upload, including:
+It takes place after Week 5 and before Week 6.
 
-- Streaming multipart request processing.
-- Streaming storage writes.
-- Backpressure handling.
-- Upload progress.
-- Upload cancellation.
-- Partial file cleanup.
-- Database and storage consistency.
+### A. AI-Assisted Development Setup
+
+- Study Codex capabilities and development workflows.
+- Establish repository-level agent instructions using `AGENTS.md`.
+- Introduce frontend and backend-specific instructions where necessary.
+- Establish context engineering practices.
+- Create reusable agent skills for recurring engineering tasks.
+- Define agent permissions, execution boundaries, and approval requirements.
+- Establish AI-assisted code review and verification practices.
+- Validate the setup through a small practical development task.
+
+### B. Git Workflow and Continuous Integration
+
+- Introduce feature branches and Pull Request workflows.
+- Study Git worktrees for parallel development.
+- Establish human review requirements for AI-generated changes.
+- Introduce GitHub Actions.
+- Configure independent frontend and backend CI jobs.
+- Automate linting, type checking, testing, and production builds.
+- Configure reproducible Node.js environments and dependency installation.
+- Evaluate branch protection and required status checks.
+- Preserve the established release management workflow.
+
+### C. Full-stack Dockerization
+
+- Create production-oriented frontend and backend Dockerfiles.
+- Introduce multi-stage image builds.
+- Extend Docker Compose to run the complete application.
+- Configure internal service networking.
+- Preserve PostgreSQL, Redis, and uploaded files through persistent volumes.
+- Separate build-time and runtime configuration.
+- Establish database migration and service startup workflows.
+- Introduce healthchecks and readiness checks.
+- Apply container security best practices.
+- Preserve the existing local development workflow.
+- Extend CI with container build and startup verification.
+
+### D. Regression Testing Foundation
+
+- Establish structured regression testing documentation.
+- Define critical user journeys and acceptance criteria.
+- Configure an isolated test environment.
+- Introduce a minimal automated smoke and regression test suite.
+- Evaluate Playwright for browser-based testing.
+- Introduce integration testing against real infrastructure.
+- Establish Codex-assisted regression verification workflows.
+- Integrate automated checks into CI incrementally.
+
+### E. Streaming Document Upload
+
+- Study Node.js streams and streaming multipart processing.
+- Replace in-memory file buffering with streaming file handling.
+- Extend the storage abstraction to support streaming writes.
+- Implement backpressure handling.
+- Validate file content and enforce size limits during upload.
+- Introduce upload progress tracking and cancellation.
+- Propagate cancellation across application layers.
+- Handle interrupted uploads and partial file cleanup.
+- Preserve database and storage consistency.
+- Extend automated test coverage.
 
 Detailed implementation tasks and acceptance criteria are maintained in the [Technical Backlog](BACKLOG.md).
+
+## Parallel Track — Frontend Redesign and Design System
+
+The frontend redesign is an AI-assisted development track that may run in parallel with the main engineering milestones.
+
+It begins after the initial agent setup, Git workflow, CI, and baseline regression scenarios are established.
+
+### Design and User Experience
+
+- Define the application's visual identity.
+- Introduce consistent typography, colors, spacing, and design tokens.
+- Establish a reusable design system.
+- Modernize application layouts and navigation.
+- Redesign authentication and document management interfaces.
+- Improve responsive layouts and accessibility.
+- Standardize loading, empty, error, and pending states.
+- Introduce consistent theme support.
+- Prepare the interface for future AI Chat functionality.
+
+### Styling Architecture
+
+- Evaluate and introduce Tailwind CSS.
+- Introduce CSS Modules for component-scoped styling where appropriate.
+- Introduce SCSS where it provides clear maintainability benefits.
+- Establish clear responsibilities between styling technologies.
+- Introduce consistent font management.
+- Remove obsolete styling implementations during migration.
+
+### Parallel Development Rules
+
+- Perform redesign work in dedicated feature branches or worktrees.
+- Preserve existing application behavior and API contracts.
+- Coordinate changes to components shared with active functional development.
+- Require automated verification and human review before merging.
+- Avoid unrelated architectural changes during visual redesign.
+- Update design and development documentation as conventions evolve.
 
 ## Upcoming Milestones
 
@@ -58,6 +157,7 @@ Detailed implementation tasks and acceptance criteria are maintained in the [Tec
 - Move document processing outside the upload request lifecycle.
 - Implement retries and failure handling.
 - Evaluate reliable file cleanup and reconciliation workflows.
+- Extend containerized infrastructure and automated testing to support background workers.
 
 ### Week 8 — Embeddings and Vector Search
 
@@ -80,6 +180,7 @@ Detailed implementation tasks and acceptance criteria are maintained in the [Tec
 - Implement conversation management.
 - Introduce streaming AI responses.
 - Connect chat workflows to the RAG pipeline.
+- Extend the established design system for AI-specific interactions.
 
 ### Week 11 — Agents
 
@@ -99,8 +200,11 @@ Detailed implementation tasks and acceptance criteria are maintained in the [Tec
 
 - Evaluate retrieval and AI response quality.
 - Improve application observability.
-- Introduce production-oriented configuration.
-- Strengthen automated testing and deployment workflows.
+- Strengthen production configuration and security.
+- Extend CI with production-oriented verification.
+- Introduce continuous delivery and deployment workflows.
+- Evaluate release automation.
+- Validate infrastructure reliability and recovery procedures.
 - Prepare project documentation and portfolio presentation.
 
 ## Roadmap Maintenance
@@ -114,3 +218,5 @@ Completed release functionality is recorded in [CHANGELOG.md](../CHANGELOG.md).
 Milestone scope and implementation order may be adjusted as architectural requirements and learning objectives evolve.
 
 Development milestones and software release versions are tracked independently.
+
+Engineering practices, infrastructure, and AI-assisted development workflows evolve incrementally alongside application functionality.

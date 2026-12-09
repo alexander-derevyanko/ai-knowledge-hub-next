@@ -6,7 +6,7 @@ This document tracks technical debt, architectural improvements, and engineering
 
 - **Priority:** High
 - **Status:** Planned
-- **Target:** After Week 5, before Week 6
+- **Target:** Engineering Foundation — Block E
 - **Purpose:** Educational and architectural improvement
 
 The current upload implementation uses Multer memory storage. Uploaded files are buffered in memory before being written to local storage.
@@ -104,10 +104,15 @@ Failed physical file deletion is logged, but automatic recovery is not implement
 
 - **Priority:** Medium
 - **Status:** Planned
+- **Target:** Engineering Foundation — Block D, with incremental improvements throughout subsequent milestones
 
-The project currently uses unit tests, HTTP integration tests, static analysis, and manual functional verification.
+A structured regression testing workflow should be introduced during the
+Engineering Foundation milestone to improve repeatability, support parallel
+frontend redesign, and enable Codex-assisted verification.
 
-A structured regression testing workflow should be introduced to improve repeatability and enable Codex-assisted verification.
+The initial scope focuses on critical application scenarios and a minimal
+automated regression suite. Test coverage and infrastructure integration
+will evolve incrementally throughout subsequent milestones.
 
 ### Implementation scope
 
