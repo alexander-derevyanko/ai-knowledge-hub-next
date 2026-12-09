@@ -2,49 +2,85 @@
 
 The backend is an independent REST API application for AI Knowledge Hub, built with NestJS, TypeScript, Prisma ORM, PostgreSQL, and Redis.
 
-It provides the server-side foundation for application features, handling authentication, domain operations, business logic, and persistent data.
+It provides authentication, authorization, domain operations, persistent data management, and private document storage.
 
-The backend is designed around modular architecture, clear separation of responsibilities, and incremental development.
+The backend follows modular architecture and remains the source of truth for business logic, validation, security, and tenant isolation.
 
-**Status:** The backend foundation is implemented, including database integration, user and organization management, session-based authentication, Redis-backed sessions, organization-scoped document operations, request validation, and standardized error handling. The Documents feature is integrated with the Next.js frontend through its BFF layer. Authentication currently uses direct browser-to-backend requests and is planned to migrate to the BFF.
-
----
+**Status:** Active development.
 
 ## Technology Stack
 
-- Node.js 24
-- NestJS 12
-- TypeScript
-- PostgreSQL 17
-- Prisma ORM 7
-- `@prisma/adapter-pg`
-- Redis 8
-- `class-validator`
-- `class-transformer`
-- Argon2id
-- Vitest
-- Oxlint
+### Runtime and Framework
+
+| Technology              | Version |
+| ----------------------- | ------- |
+| Node.js                 | 24.x    |
+| NestJS Core             | ^12.0.1 |
+| NestJS Platform Express | ^12.0.1 |
+| NestJS Config           | ^12.1.1 |
+| TypeScript              | ^6.0.2  |
+| RxJS                    | ^7.8.1  |
 
 The application uses ECMAScript modules (ESM) and TypeScript `NodeNext` module resolution.
 
----
+### Database and Infrastructure
+
+| Technology                | Version   |
+| ------------------------- | --------- |
+| PostgreSQL                | 17-alpine |
+| Prisma ORM                | ^7.10.1   |
+| Prisma Client             | ^7.10.1   |
+| Prisma PostgreSQL Adapter | ^7.10.1   |
+| PostgreSQL Driver (`pg`)  | ^8.23.1   |
+| Redis Server              | 8-alpine  |
+| Redis Client              | ^6.3.1    |
+
+### Security and Validation
+
+| Technology        | Version |
+| ----------------- | ------- |
+| Argon2            | ^0.45.2 |
+| class-validator   | ^0.15.1 |
+| class-transformer | ^0.5.1  |
+| cookie-parser     | ^1.4.7  |
+
+Multipart uploads use Multer through NestJS Platform Express. Physical file operations use the Node.js File System API and Streams.
+
+### Testing and Code Quality
+
+| Technology      | Version   |
+| --------------- | --------- |
+| Vitest          | ^4.1.2    |
+| Supertest       | ^7.0.0    |
+| Oxlint          | ^1.58.0   |
+| oxlint-tsgolint | ^7.0.2001 |
+| Prettier        | ^3.4.2    |
+
+Package versions reflect dependency declarations in `package.json`. Exact resolved dependency versions are maintained in `package-lock.json`.
 
 ## Architecture
 
 The backend follows NestJS modular architecture.
 
-Its main responsibilities include:
+```text
+                    Next.js Application
+                            |
+                     NestJS REST API
+                            |
+                  Controllers and Guards
+                            |
+                     Domain Services
+                            |
+          +-----------------+-----------------+
+          |                 |                 |
+     PrismaService      RedisService     StorageService
+          |                 |                 |
+     PostgreSQL           Redis        LocalStorageService
+                                              |
+                                       Private Filesystem
+```
 
-- Handling HTTP requests and responses.
-- Authenticating users and managing server-side sessions.
-- Validating incoming data.
-- Implementing application and domain logic.
-- Managing persistent data through Prisma.
-- Enforcing organization-scoped data operations.
-- Managing session data through Redis.
-- Providing shared infrastructure for error handling and database access.
-
-The Next.js application provides the frontend and BFF layer. The backend remains the source of truth for authentication, authorization, validation, business logic, and data integrity.
+Controllers handle HTTP concerns, DTOs validate incoming requests, services implement application logic, and infrastructure providers encapsulate external dependencies.
 
 ### Project Structure
 
@@ -58,37 +94,23 @@ backend/
 │   ├── organization.prisma
 │   ├── document.prisma
 │   └── seed.ts
-│
 ├── src/
 │   ├── auth/
-│   │   ├── constants/
-│   │   ├── decorators/
-│   │   ├── dto/
-│   │   ├── guards/
-│   │   └── types/
 │   ├── common/
-│   │   ├── filters/
-│   │   └── interfaces/
 │   ├── database/
 │   ├── documents/
-│   │   └── dto/
 │   ├── health/
 │   ├── organizations/
-│   │   └── utils/
 │   ├── redis/
 │   ├── security/
+│   ├── storage/
 │   ├── users/
 │   ├── generated/
 │   │   └── prisma/
 │   ├── app.module.ts
 │   ├── configure-app.ts
 │   └── main.ts
-│
 ├── test/
-│   ├── helpers/
-│   ├── auth.e2e-spec.ts
-│   └── documents.e2e-spec.ts
-│
 ├── prisma7.config.ts
 ├── package.json
 └── README.md
@@ -96,137 +118,44 @@ backend/
 
 ### Module Responsibilities
 
-| Module                | Responsibility                                                                |
-| --------------------- | ----------------------------------------------------------------------------- |
-| `AuthModule`          | Registration, login, logout, current-user retrieval, and authentication guard |
-| `SecurityModule`      | Password hashing and verification                                             |
-| `UsersModule`         | User data operations                                                          |
-| `OrganizationsModule` | Organizations, memberships, and organization context resolution               |
-| `DocumentsModule`     | Document metadata operations                                                  |
-| `PrismaModule`        | Database connection and Prisma integration                                    |
-| `RedisModule`         | Redis connection and session storage                                          |
-| `HealthModule`        | Application health check                                                      |
-| `common/`             | Shared application infrastructure, including HTTP exception handling          |
-
-Controllers handle HTTP concerns, DTOs validate incoming requests, services contain application logic, and Prisma provides database access.
-
----
-
-## Authentication and Sessions
-
-The backend uses server-side session-based authentication.
-
-The browser receives an opaque session identifier in an HttpOnly cookie. Session data is stored on the server in Redis.
-
-The session identifier does not contain user information or authorization claims. The backend resolves the session through Redis and retrieves the authenticated user from PostgreSQL.
-
-### Authentication Flow
-
-1. A user submits name, email, password, and organization name during registration.
-2. The backend hashes the password using Argon2id.
-3. The backend creates the user, organization, and OWNER membership.
-4. After successful registration, the backend automatically creates a Redis session.
-5. The session identifier is sent to the browser through an HttpOnly cookie.
-6. Returning users can log in with email and password. The backend verifies the password and creates a new session in Redis.
-7. Protected endpoints resolve the session through Redis and load the authenticated user from PostgreSQL.
-8. The frontend can retrieve the current authenticated user through the `/api/auth/me` endpoint.
-9. Logout deletes the Redis session and clears the session cookie.
-
-### Session Cookie
-
-The session cookie is configured with:
-
-- `HttpOnly`
-- `SameSite=Lax`
-- `Path=/`
-- Seven-day maximum age
-- `Secure` enabled in production
-
-The session data is stored in Redis with a matching seven-day TTL.
-
-### Authentication Endpoints
-
-All endpoints use the global `/api` prefix.
-
-| Method | Endpoint             | Description                                                       |
-| ------ | -------------------- | ----------------------------------------------------------------- |
-| `POST` | `/api/auth/register` | Register a user, create an organization, and automatically log in |
-| `POST` | `/api/auth/login`    | Verify credentials and create a session                           |
-| `GET`  | `/api/auth/me`       | Retrieve the currently authenticated user                         |
-| `POST` | `/api/auth/logout`   | Destroy the current session and clear the cookie                  |
-
-Registration automatically creates an authenticated session after the user and organization have been created successfully.
-
-Login remains available for returning users.
-
-### Route Protection
-
-`AuthGuard` protects endpoints that require authentication.
-
-The guard:
-
-1. Reads the session cookie from the request.
-2. Resolves the session through `SessionService`.
-3. Retrieves the authenticated user and memberships.
-4. Attaches the user context to the request.
-5. Rejects requests with missing or invalid sessions.
-
-The `CurrentUser` decorator provides the authenticated user context to controllers.
+| Module                | Responsibility                                       |
+| --------------------- | ---------------------------------------------------- |
+| `AuthModule`          | Authentication and session lifecycle                 |
+| `SecurityModule`      | Password hashing and verification                    |
+| `UsersModule`         | User data operations                                 |
+| `OrganizationsModule` | Organizations, memberships, and organization context |
+| `DocumentsModule`     | Document management and file lifecycle coordination  |
+| `StorageModule`       | Storage abstraction and physical file operations     |
+| `PrismaModule`        | Database connection and Prisma integration           |
+| `RedisModule`         | Redis connection and session storage                 |
+| `HealthModule`        | Application health checks                            |
+| `common/`             | Shared application infrastructure                    |
 
 ### Frontend Integration
 
-The Next.js frontend currently uses two communication patterns:
+Browser-based authentication and document requests go through explicit Next.js BFF Route Handlers.
 
-- **Documents BFF:** Browser requests go through explicit Next.js Route Handlers. The BFF forwards requests to NestJS, while NestJS retains validation, authentication, authorization, and business logic.
-- **Authentication:** Registration, login, and logout currently use direct browser-to-backend requests. Requests include browser credentials so the backend can set and clear the HttpOnly session cookie.
-- **Server-to-backend requests:** Next.js Server Components retrieve the current user by forwarding the incoming session cookie to the backend. User-specific requests are not cached.
+Next.js Server Components communicate directly with NestJS through a server-only HTTP client.
 
-The current direct browser authentication integration uses:
+Both communication patterns forward the session cookie when required. The BFF also forwards relevant response headers, including `Set-Cookie`.
 
-```text
-NEXT_PUBLIC_API_URL=http://localhost:3001/api
+The frontend uses the following server-only environment variable:
+
+```env
+BACKEND_API_URL=http://localhost:3001/api
 ```
 
-The backend enables credentialed CORS requests from the configured frontend origin.
+The backend retains credentialed CORS configuration for the configured frontend origin.
 
-The CORS configuration allows credentials and explicitly defines the permitted request headers. Wildcard origins are not used with credentialed requests.
-
-The frontend uses Next.js Proxy for an initial session-cookie presence check on protected routes. The protected application layout performs the authoritative authentication check by requesting the current user from the backend.
-
-The backend remains responsible for validating sessions and enforcing authorization through `AuthGuard`.
-
-**Planned improvement:** Authentication requests will be migrated to explicit Next.js BFF Route Handlers. After this migration, browser-based authentication requests will no longer require `NEXT_PUBLIC_API_URL`, and the frontend/backend integration will use the same-origin BFF approach consistently.
-
----
-
-## Multi-Tenancy and Organization Context
-
-The application supports users belonging to organizations through organization memberships.
-
-Organization-owned document operations are scoped by the authenticated user's memberships.
-
-The backend resolves the organization context server-side:
-
-- If the user belongs to one organization, that organization is selected automatically.
-- If the user belongs to multiple organizations, the client must specify the desired organization through the `x-organization-id` header.
-- The requested organization must belong to the authenticated user.
-- A client-supplied `organizationId` in a document body or query parameter is not accepted as an authorization source.
-
-The organization identifier used by document services is derived from the authenticated user context and validated membership.
-
-This prevents clients from selecting organizations to which they do not belong.
-
----
+The Next.js BFF does not replace backend authentication, authorization, validation, or domain logic.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 24.x
-- npm
-- Docker with Docker Compose
-
-PostgreSQL and Redis are provided through the repository's Docker Compose configuration.
+- Node.js 24.x.
+- npm.
+- Docker with Docker Compose.
 
 ### 1. Install Dependencies
 
@@ -234,12 +163,10 @@ From the repository root:
 
 ```bash
 cd backend
-npm install
+npm ci
 ```
 
 ### 2. Configure Environment
-
-The local infrastructure environment configuration is maintained in the repository root.
 
 From the repository root:
 
@@ -247,9 +174,7 @@ From the repository root:
 cp .env.docker.example .env.docker
 ```
 
-Configure the database credentials and connection settings, as well as the Redis connection URL, in `.env.docker`.
-
-The example configuration contains:
+Example configuration:
 
 ```env
 POSTGRES_USER=akh_user
@@ -260,13 +185,15 @@ POSTGRES_PORT=5432
 DATABASE_URL=postgresql://akh_user:replace_with_a_local_password@localhost:5432/ai_knowledge_hub?schema=public
 
 REDIS_URL=redis://localhost:6379
+
+UPLOADS_DIR=./storage/uploads
 ```
 
-Use your own local password instead of the placeholder value.
+Use your own local credentials.
 
-The backend and Prisma configuration load this environment configuration during local development.
+The backend and Prisma configuration load the repository-level environment configuration during local development.
 
-The `.env.docker` file contains local credentials and must not be committed.
+The `.env.docker` file must not be committed.
 
 ### 3. Start Infrastructure
 
@@ -276,85 +203,98 @@ From the repository root:
 docker compose --env-file .env.docker up -d
 ```
 
-Check the services:
+Check service status:
 
 ```bash
 docker compose --env-file .env.docker ps
 ```
 
-The default local configuration exposes:
+Default local service addresses:
 
-- PostgreSQL on `127.0.0.1:5432`
-- Redis on `127.0.0.1:6379`
+| Service    | Address          |
+| ---------- | ---------------- |
+| PostgreSQL | `127.0.0.1:5432` |
+| Redis      | `127.0.0.1:6379` |
 
-The database and Redis use named Docker volumes to persist their respective data between container restarts.
+Both services use named Docker volumes.
 
-Stop the services:
+Stop the infrastructure:
 
 ```bash
 docker compose --env-file .env.docker down
 ```
 
-**Warning:** Using `docker compose down -v` removes named volumes and deletes local persistent data.
+**Warning:** Using `docker compose down -v` removes named volumes and deletes their stored data.
+
+Local uploaded files are stored independently of these Docker volumes.
 
 ### 4. Initialize the Database
 
-Run commands from `backend/`.
-
-Apply development migrations:
+From `backend/`:
 
 ```bash
 npm run prisma:migrate:dev
-```
-
-Generate the Prisma Client:
-
-```bash
 npm run prisma:generate
-```
-
-Populate development data:
-
-```bash
 npm run prisma:seed
 ```
 
-The Prisma Client is generated under:
+Prisma Client is generated under:
 
 ```text
 src/generated/prisma/
 ```
 
-Generated files should not be edited manually.
+Generated files must not be edited manually.
 
 ### 5. Start the Backend
+
+From `backend/`:
 
 ```bash
 npm run start:dev
 ```
 
-The backend is available at:
+Backend URL: http://localhost:3001
 
-```text
-http://localhost:3001
-```
+All REST API endpoints use the global `/api` prefix.
 
-The global API prefix is `/api`.
+## Authentication and Authorization
 
----
+The backend uses server-side session-based authentication.
+
+Passwords are hashed and verified using Argon2id. Registration creates a user, organization, and OWNER membership, followed by an authenticated session.
+
+The browser receives an opaque session identifier through the `session_id` cookie. Session data is stored in Redis.
+
+### Session Configuration
+
+| Property    | Value                 |
+| ----------- | --------------------- |
+| Cookie name | `session_id`          |
+| HttpOnly    | Enabled               |
+| SameSite    | Lax                   |
+| Path        | `/`                   |
+| Session TTL | 7 days                |
+| Secure      | Enabled in production |
+
+`AuthGuard` validates the session and loads the authenticated user context. The `CurrentUser` decorator provides this context to controllers.
+
+Logout invalidates the Redis session and clears the session cookie.
+
+### Organization Context
+
+Organization-owned operations are scoped by authenticated user memberships.
+
+- Users belonging to one organization receive that organization context automatically.
+- Users belonging to multiple organizations must select an organization through the `x-organization-id` header.
+- Organization membership is validated by the backend.
+- Organization and uploader identifiers are derived from the authenticated user context rather than trusted client-provided values.
+
+Document listing, retrieval, updates, downloads, and deletion are scoped by the resolved organization.
 
 ## Database
 
-PostgreSQL is the primary relational database used for persistent application data.
-
-Prisma ORM provides database access, schema management, migrations, and client generation.
-
-The current data model covers:
-
-- Users
-- Organizations
-- Organization memberships
-- Document metadata
+PostgreSQL is the primary persistent data store. Prisma provides database access, schema management, migrations, and client generation.
 
 ### Prisma Schema Organization
 
@@ -371,23 +311,17 @@ prisma/
 └── migrations/
 ```
 
-Responsibilities:
+- `schema.prisma` contains generator and datasource configuration.
+- `enums.prisma` contains shared database enums.
+- Domain-specific schema files contain their respective models.
+- `seed.ts` provides initial development data.
+- `migrations/` contains versioned database migrations.
 
-- `schema.prisma` — Prisma Client generator and datasource configuration.
-- `enums.prisma` — shared database enums.
-- `user.prisma` — user model.
-- `organization.prisma` — organization and membership models.
-- `document.prisma` — document metadata model.
-- `seed.ts` — development seed data.
-- `migrations/` — versioned database migrations.
-
-The Prisma configuration is maintained in `prisma7.config.ts`.
+Prisma configuration is maintained in `prisma7.config.ts`.
 
 ### Database Naming Conventions
 
-The project uses separate naming conventions for Prisma's application-level API and physical PostgreSQL objects.
-
-| Database concept | Prisma naming       | PostgreSQL naming             |
+| Concept          | Prisma              | PostgreSQL                    |
 | ---------------- | ------------------- | ----------------------------- |
 | Models / tables  | PascalCase singular | lowercase plural `snake_case` |
 | Fields / columns | `camelCase`         | `snake_case`                  |
@@ -401,281 +335,27 @@ Examples:
 | `User`               | `users`                |
 | `OrganizationMember` | `organization_members` |
 | `passwordHash`       | `password_hash`        |
-| `createdAt`          | `created_at`           |
+| `storageKey`         | `storage_key`          |
+| `uploadedById`       | `uploaded_by_id`       |
 | `OrganizationRole`   | `organization_role`    |
 
-Prisma mapping attributes connect these naming conventions:
+Prisma `@map` and `@@map` attributes connect application-level names to physical database objects.
 
-- `@map("column_name")` maps a Prisma field to a physical PostgreSQL column.
-- `@@map("table_name")` maps a Prisma model to a physical PostgreSQL table.
-- `@@map("enum_name")` maps a Prisma enum to a physical PostgreSQL enum type.
+### Creating Migrations
 
-This allows application code to use idiomatic TypeScript naming while keeping database objects consistent with PostgreSQL conventions.
-
-### Prisma Commands
-
-Run commands from `backend/`.
-
-| Command                             | Purpose                                               |
-| ----------------------------------- | ----------------------------------------------------- |
-| `npm run prisma:generate`           | Generate Prisma Client                                |
-| `npm run prisma:format`             | Format Prisma schema files                            |
-| `npm run prisma:validate`           | Validate the Prisma schema                            |
-| `npm run prisma:migrate:dev`        | Create and apply a development migration              |
-| `npm run prisma:migrate:dev:create` | Create a migration without applying it                |
-| `npm run prisma:migrate:deploy`     | Apply pending migrations in deployment environments   |
-| `npm run prisma:migrate:status`     | Check migration status                                |
-| `npm run prisma:seed`               | Execute the development seed                          |
-| `npm run prisma:studio`             | Open Prisma Studio                                    |
-| `npm run prisma:migrate:reset`      | Reset the development database and reapply migrations |
-
-### Creating a Migration
-
-For a normal development migration:
+Create and apply a development migration:
 
 ```bash
 npm run prisma:migrate:dev -- --name add_new_feature
 ```
 
-Prisma creates a migration based on the schema changes and applies it to the development database.
-
-When a migration needs manual SQL review or editing, create it without applying it:
+Create a migration without applying it:
 
 ```bash
 npm run prisma:migrate:dev:create -- --name add_new_feature
 ```
 
-Review the generated SQL under `prisma/migrations/` before applying it.
-
-After reviewing or editing the migration:
-
-```bash
-npm run prisma:migrate:dev
-```
-
-For deployment environments, apply already-created migrations with:
-
-```bash
-npm run prisma:migrate:deploy
-```
-
-Do not use `migrate dev` as a production deployment command.
-
-**Warning:** `prisma:migrate:reset` is destructive. It drops and recreates the development database, reapplies migrations, and runs the seed. Do not use it when existing local data must be preserved.
-
-### Development Seed
-
-The project includes development seed data for the initial user, organization, membership, and documents.
-
-The seed is designed to be idempotent, so it can be executed repeatedly without creating duplicate seed records.
-
-Seeded credentials are development data only. The placeholder password hash is not a valid login credential and cannot be used to authenticate through the login endpoint.
-
----
-
-## Redis and Session Storage
-
-Redis is used as an ephemeral session store.
-
-Session records contain the user identifier and session creation timestamp. Each session has a seven-day TTL.
-
-The session store is accessed through `SessionService`, while `RedisService` encapsulates the Redis client connection and basic operations.
-
-For local development, the backend connects to Redis through:
-
-```text
-redis://localhost:6379
-```
-
-When the backend is eventually run inside Docker Compose, the Redis connection should use the Compose service hostname rather than `localhost`.
-
-PostgreSQL remains the persistent source of truth for users, organizations, memberships, and document metadata. Redis is not used as a replacement for the relational database.
-
----
-
-## API Overview
-
-The backend exposes a REST API under the `/api` prefix.
-
-Current functional areas include:
-
-- Health checks.
-- Authentication and session management.
-- User-related operations.
-- Organization and membership operations.
-- Document metadata management.
-
-The Documents API supports metadata management, organization-scoped access, and querying through pagination, filtering, and sorting.
-
-The API currently manages document metadata only. Physical file upload, file storage, text extraction, and AI processing are not implemented.
-
-### Request Validation
-
-Incoming requests are validated through DTOs and the global NestJS `ValidationPipe`.
-
-The validation configuration rejects unknown properties and transforms incoming values where applicable.
-
-### Error Handling
-
-A global HTTP exception filter provides a consistent API error response structure.
-
-Validation errors include a `VALIDATION_ERROR` code and field-level details. Other application errors use specific codes where defined, such as `INVALID_CREDENTIALS`, `INVALID_SESSION`, `EMAIL_ALREADY_EXISTS`, and `DOCUMENT_NOT_FOUND`.
-
-Unexpected internal errors are returned without exposing implementation details.
-
----
-
-## Testing
-
-The backend uses Vitest for unit and HTTP integration tests.
-
-### Unit Tests
-
-Unit tests verify individual services, guards, and other components in isolation using test doubles where appropriate.
-
-Run unit tests:
-
-```bash
-npm run test
-```
-
-Run tests in watch mode:
-
-```bash
-npm run test:watch
-```
-
-Run tests with coverage:
-
-```bash
-npm run test:cov
-```
-
-Run tests with the debugger:
-
-```bash
-npm run test:debug
-```
-
-The current unit test suite contains 59 tests.
-
-### HTTP Integration Tests
-
-HTTP integration tests run the NestJS application and exercise real HTTP endpoints. Prisma and Redis are replaced with test doubles, so the tests do not require live infrastructure.
-
-The current HTTP integration coverage includes:
-
-- Authentication registration, login, current-user retrieval, and logout.
-- Session cookie lifecycle.
-- Invalid credentials and validation errors.
-- Documents CRUD operations.
-- Authentication requirements for protected document endpoints.
-- Organization membership validation and tenant isolation.
-- `DOCUMENT_NOT_FOUND` behavior for inaccessible or missing documents.
-
-Run the HTTP integration tests:
-
-```bash
-npm run test:e2e
-```
-
-The current HTTP integration test suite contains 28 tests.
-
-**Terminology note:** The test files use the `*.e2e-spec.ts` naming convention and the `test:e2e` script, but the current tests are HTTP integration tests because PostgreSQL and Redis are mocked. Full end-to-end tests against real PostgreSQL and Redis infrastructure remain a future testing milestone.
-
----
-
-## Development Commands
-
-Run commands from `backend/`.
-
-### Application
-
-Start in development mode:
-
-```bash
-npm run start:dev
-```
-
-Start in debug mode:
-
-```bash
-npm run start:debug
-```
-
-Build the application:
-
-```bash
-npm run build
-```
-
-Run the production build:
-
-```bash
-npm run start:prod
-```
-
-Run the NestJS deployment command:
-
-```bash
-npm run deploy
-```
-
-### Code Quality
-
-Run lint:
-
-```bash
-npm run lint
-```
-
-Run TypeScript type checking:
-
-```bash
-npm run typecheck
-```
-
-### Formatting
-
-Format source and test files:
-
-```bash
-npm run format
-```
-
-Check formatting:
-
-```bash
-npm run format:check
-```
-
-### Database
-
-Validate the Prisma schema:
-
-```bash
-npm run prisma:validate
-```
-
-Format the Prisma schema:
-
-```bash
-npm run prisma:format
-```
-
-Generate Prisma Client:
-
-```bash
-npm run prisma:generate
-```
-
-Check migration status:
-
-```bash
-npm run prisma:migrate:status
-```
-
-Apply development migrations:
+Review the generated SQL under `prisma/migrations/` before applying it:
 
 ```bash
 npm run prisma:migrate:dev
@@ -687,61 +367,225 @@ Apply existing migrations in deployment environments:
 npm run prisma:migrate:deploy
 ```
 
-Run the development seed:
+Do not use `migrate dev` as a production deployment command.
 
-```bash
-npm run prisma:seed
+### Development Seed
+
+The development seed creates initial users, organizations, memberships, and document metadata.
+
+It is designed to be idempotent.
+
+The seeded placeholder password hash is not a valid authentication credential. Register a development account to test authentication.
+
+Seeded document records may not reference physical files. Upload actual documents to test file operations.
+
+**Warning:** Database resets remove development records but do not automatically remove uploaded files from local storage.
+
+## File Storage
+
+Document metadata and storage references are persisted in PostgreSQL. Physical file contents are managed separately through `StorageService`.
+
+The current implementation uses `LocalStorageService`, provided through NestJS dependency injection.
+
+### Configuration
+
+The storage root is configured through:
+
+```env
+UPLOADS_DIR=./storage/uploads
 ```
 
-Open Prisma Studio:
+Relative paths are resolved against the backend process working directory.
 
-```bash
-npm run prisma:studio
+When started from `backend/`, the default directory is:
+
+```text
+backend/storage/uploads/
 ```
 
-Reset the development database:
+The directory is created when required and excluded from version control.
 
-```bash
-npm run prisma:migrate:reset
+The backend process must have appropriate read and write permissions. Uploaded files must not be exposed through public static file serving.
+
+### Storage Contract
+
+```ts
+import type { Readable } from 'node:stream';
+
+export abstract class StorageService {
+  abstract save(content: Buffer): Promise<string>;
+  abstract read(storageKey: string): Promise<Readable>;
+  abstract delete(storageKey: string): Promise<void>;
+}
 ```
 
-**Warning:** Database reset is destructive and removes existing development data.
+Storage keys are generated by the backend using UUID-based identifiers and directory sharding.
 
----
+Original filenames are stored as document metadata rather than used as physical storage paths.
 
-## Current Limitations
+The current implementation supports buffered uploads, streaming downloads, and idempotent physical file deletion.
 
-The backend currently provides authentication, session management, organization-scoped access, and document metadata management.
+### Data Consistency
 
-The following capabilities are not implemented yet:
+PostgreSQL and file storage do not share an atomic transaction.
 
-- User profile and account management.
-- Advanced organization and workspace management.
-- Physical document upload and storage.
-- Document text extraction and processing.
-- Background processing workflows.
-- Embedding generation and vector search.
-- RAG pipelines and LLM integrations.
-- AI chat and agent workflows.
-- MCP integrations.
-- Full end-to-end tests against real PostgreSQL and Redis infrastructure.
-- Production deployment and observability.
+The backend uses compensating cleanup during document creation and a database-first strategy during deletion.
 
-The current authentication implementation provides server-side sessions and protected API routes. Additional security measures and production hardening may be introduced as deployment requirements become clearer.
+Failed physical cleanup is logged. Automatic retries and orphaned file reconciliation are not implemented yet.
 
----
+Database and file storage backups must be coordinated.
 
-## Planned Development
+Planned storage improvements are tracked in the [Technical Backlog](../docs/BACKLOG.md).
 
-The backend roadmap includes:
+## API Overview
 
-1. Complete frontend integration through the Next.js BFF, including authentication.
-2. User profile and account management.
-3. Document upload and storage.
-4. Document processing and text extraction.
-5. Background processing workflows.
-6. Embeddings and semantic search.
-7. RAG and AI-powered chat.
-8. Agent and MCP integrations.
-9. Full end-to-end testing with real infrastructure.
-10. Production deployment and observability.
+The backend exposes a REST API under the `/api` prefix.
+
+### Authentication
+
+| Method | Endpoint             | Description                                  |
+| ------ | -------------------- | -------------------------------------------- |
+| POST   | `/api/auth/register` | Register and create an authenticated session |
+| POST   | `/api/auth/login`    | Authenticate and create a session            |
+| GET    | `/api/auth/me`       | Retrieve the authenticated user              |
+| POST   | `/api/auth/logout`   | Invalidate the current session               |
+
+### Documents
+
+| Method | Endpoint                  | Description                           |
+| ------ | ------------------------- | ------------------------------------- |
+| GET    | `/api/documents/info`     | Retrieve protected module information |
+| GET    | `/api/documents`          | List and query documents              |
+| POST   | `/api/documents`          | Upload a document                     |
+| GET    | `/api/documents/:id`      | Retrieve document metadata            |
+| GET    | `/api/documents/:id/file` | Download a stored file                |
+| PATCH  | `/api/documents/:id`      | Update document metadata              |
+| DELETE | `/api/documents/:id`      | Delete a document and its stored file |
+
+Document endpoints require authentication and organization-scoped authorization.
+
+Document creation accepts `multipart/form-data` containing `file`, `title`, and `category`.
+
+Supported formats are PDF, DOCX, TXT, and Markdown. The maximum file size is 20 MiB.
+
+Document listing supports pagination, search, category and status filtering, and sorting.
+
+Successful document deletion returns `204 No Content`.
+
+### Validation and Error Handling
+
+Incoming requests are validated through DTOs and the global NestJS `ValidationPipe`.
+
+Unknown request properties are rejected.
+
+File uploads additionally enforce size limits, supported extensions, and basic content validation.
+
+A global HTTP exception filter provides a consistent error response structure:
+
+```json
+{
+  "statusCode": 404,
+  "code": "DOCUMENT_NOT_FOUND",
+  "message": "Document not found"
+}
+```
+
+Validation errors include a `VALIDATION_ERROR` code and field-level details.
+
+Unexpected internal errors are returned without exposing implementation details.
+
+## Testing
+
+The backend uses Vitest and Supertest.
+
+### Unit Tests
+
+Unit tests verify individual services, guards, controllers, and storage operations in isolation.
+
+```bash
+npm run test
+```
+
+### HTTP Integration Tests
+
+HTTP integration tests run the NestJS application and exercise actual HTTP endpoints.
+
+External dependencies such as Prisma, Redis, and document storage are replaced with test doubles where appropriate.
+
+```bash
+npm run test:e2e
+```
+
+Although these tests use the `*.e2e-spec.ts` naming convention, they are currently HTTP integration tests rather than full end-to-end tests against real infrastructure.
+
+### Full Verification
+
+Run from `backend/`:
+
+```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run test:e2e
+npm run build
+```
+
+## Development Commands
+
+Run commands from `backend/`.
+
+### Application
+
+| Command               | Purpose                                          |
+| --------------------- | ------------------------------------------------ |
+| `npm run start`       | Start the application                            |
+| `npm run start:dev`   | Start in watch mode                              |
+| `npm run start:debug` | Start in debug mode                              |
+| `npm run start:prod`  | Start the production build                       |
+| `npm run build`       | Generate Prisma Client and build the application |
+| `npm run deploy`      | Run the NestJS deployment command                |
+
+### Code Quality
+
+| Command                | Purpose                      |
+| ---------------------- | ---------------------------- |
+| `npm run lint`         | Run type-aware Oxlint        |
+| `npm run typecheck`    | Run TypeScript type checking |
+| `npm run format`       | Format source and test files |
+| `npm run format:check` | Check formatting             |
+
+### Testing
+
+| Command              | Purpose                     |
+| -------------------- | --------------------------- |
+| `npm run test`       | Run unit tests              |
+| `npm run test:watch` | Run tests in watch mode     |
+| `npm run test:cov`   | Run tests with coverage     |
+| `npm run test:debug` | Run tests with the debugger |
+| `npm run test:e2e`   | Run HTTP integration tests  |
+
+### Prisma
+
+| Command                             | Purpose                                 |
+| ----------------------------------- | --------------------------------------- |
+| `npm run prisma:generate`           | Generate Prisma Client                  |
+| `npm run prisma:format`             | Format Prisma schema files              |
+| `npm run prisma:validate`           | Validate the Prisma schema              |
+| `npm run prisma:migrate:dev`        | Create and apply development migrations |
+| `npm run prisma:migrate:dev:create` | Create a migration without applying it  |
+| `npm run prisma:migrate:deploy`     | Apply pending migrations                |
+| `npm run prisma:migrate:status`     | Check migration status                  |
+| `npm run prisma:migrate:reset`      | Reset the development database          |
+| `npm run prisma:seed`               | Execute the development seed            |
+| `npm run prisma:studio`             | Open Prisma Studio                      |
+
+**Warning:** `prisma:migrate:reset` is destructive. It removes existing development data and does not automatically remove physical document files.
+
+## Documentation
+
+- [Project README](../README.md) — application overview and full-stack setup.
+- [Changelog](../CHANGELOG.md) — project release history.
+- [Roadmap](../docs/ROADMAP.md) — development milestones.
+- [Technical Backlog](../docs/BACKLOG.md) — deferred improvements and technical debt.
+
+Backend releases are versioned together with the frontend as part of the AI Knowledge Hub application.

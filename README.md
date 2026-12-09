@@ -2,115 +2,124 @@
 
 AI Knowledge Hub is a full-stack application designed to help users organize, manage, and interact with their knowledge.
 
-The project aims to evolve into an AI-powered knowledge workspace where users can manage documents, explore information, and get context-aware answers using AI.
+The project aims to evolve into an AI-powered knowledge workspace combining document management, semantic search, and context-aware AI assistance.
 
-It is built as a long-term portfolio project with a focus on maintainable architecture, type safety, modular design, and production-oriented development practices.
+It is developed as a long-term portfolio project with a focus on maintainable architecture, type safety, security, and production-oriented engineering practices.
 
-**Status:** Active development. The Next.js frontend foundation and NestJS backend API are implemented. The backend includes session-based authentication, organization-scoped document operations, PostgreSQL persistence, and Redis-backed session management. Frontend authentication is integrated with the NestJS backend through explicit Next.js BFF Route Handlers for registration, login, and logout. HttpOnly session cookies are forwarded between the browser and backend, while server-side current-user retrieval communicates directly with NestJS. Documents are integrated with the backend through the Next.js BFF. Physical file upload, document processing, and AI-powered capabilities remain on the roadmap.
+**Status:** Active development.
 
----
+## Key Features
 
-## Overview
+- User registration, login, and session-based authentication.
+- Organization-based workspaces and tenant isolation.
+- Document management with search, filtering, sorting, and pagination.
+- Document upload, protected download, and deletion.
+- Support for PDF, DOCX, TXT, and Markdown files up to 20 MiB.
+- Private file storage and persistent document metadata.
+- Server-side rendering and same-origin API integration.
 
-The application is organized around several core functional areas:
+Document processing, semantic search, and AI-powered capabilities are under planned development.
 
-- **Dashboard** — an overview of the user's knowledge workspace.
-- **Documents** — document organization and metadata management.
-- **Chat** — an interface for interacting with the knowledge base.
-- **Settings** — application and workspace configuration.
-- **Profile** — planned user profile and account management functionality.
-
-The long-term goal is to connect these areas into a unified experience powered by document processing, semantic search, and AI.
-
----
+See the [Roadmap](docs/ROADMAP.md) for upcoming capabilities.
 
 ## Technology Stack
 
 ### Frontend
 
-- Next.js
-- React
-- TypeScript
-- App Router
-- CSS Modules
-- ESLint
-- Prettier
+| Technology        | Version |
+| ----------------- | ------- |
+| Next.js           | 16.4.0  |
+| React / React DOM | 19.3.0  |
+| TypeScript        | ^5      |
+| React Hook Form   | ^7.90.0 |
+| Sonner            | ^2.0.8  |
+| ESLint            | ^9      |
+| Prettier          | ^3.9.10 |
+
+The frontend uses the Next.js App Router, React Server Components, Client Components, and CSS.
 
 ### Backend
 
-- Node.js
-- NestJS
-- TypeScript
-- Prisma ORM
-- PostgreSQL
-- Redis
-- `class-validator`
-- `class-transformer`
-- Argon2id for password hashing
-- Vitest
-- Oxlint
+| Technology        | Version   |
+| ----------------- | --------- |
+| Node.js           | 24.x      |
+| NestJS            | ^12.0.1   |
+| TypeScript        | ^6.0.2    |
+| Prisma ORM        | ^7.10.1   |
+| PostgreSQL        | 17-alpine |
+| Redis Server      | 8-alpine  |
+| Redis Client      | ^6.3.1    |
+| Argon2            | ^0.45.2   |
+| class-validator   | ^0.15.1   |
+| class-transformer | ^0.5.1    |
+| Vitest            | ^4.1.2    |
+| Oxlint            | ^1.58.0   |
+
+See the [Backend README](backend/README.md) for additional backend dependencies and implementation details.
 
 ### Infrastructure and Development Tools
 
-- Docker
-- Docker Compose
-- npm
-- Git
-- TypeScript tooling
+- Docker and Docker Compose.
+- Node.js 24.21.0.
+- npm 11.19.0.
+- Git.
+- Husky ^9.1.7.
+- lint-staged ^17.6.0.
 
-Additional technologies will be introduced when required by specific project capabilities.
-
----
+Package versions reflect the dependency declarations in the corresponding `package.json` files. Exact resolved dependency versions are maintained in `package-lock.json`.
 
 ## Architecture
 
 AI Knowledge Hub consists of two independently runnable applications:
 
-- **Frontend** — Next.js application responsible for the user interface, routing, server-side rendering, and the Backend-for-Frontend (BFF) layer.
-- **Backend** — NestJS REST API responsible for authentication, domain operations, business logic, authorization, and persistent data.
-
-PostgreSQL is the primary relational database for persistent application data. Redis is used as an ephemeral store for server-side sessions.
-
-The architecture follows a modular approach, separating application features, shared functionality, API responsibilities, and infrastructure concerns.
+- **Frontend:** Next.js application responsible for the user interface, routing, server-side rendering, and Backend-for-Frontend (BFF) integration.
+- **Backend:** NestJS REST API responsible for authentication, authorization, domain logic, persistent data, and document storage.
 
 ### High-Level Architecture
 
 ```text
-                         AI Knowledge Hub
-                                |
-                 +--------------+--------------+
-                 |                             |
-              Frontend                      Backend
-              Next.js                       NestJS
-                 |                             |
-          +------+-------+             +-------+-------+
-          |              |             |               |
-       Browser       Server          Auth           Domain
-          |              |             |               |
-       Next.js BFF       |             |          Documents
-          |              |             |               |
-          +--------------+-------------+---------------+
-                         |
-                    PostgreSQL
-                         |
-                   Redis Sessions
+                         Browser
+                            |
+                    Next.js Application
+                            |
+               +------------+------------+
+               |                         |
+         BFF Route Handlers       Server Components
+               |                         |
+               +------------+------------+
+                            |
+                  Server-only HTTP Client
+                            |
+                     NestJS REST API
+                            |
+          +-----------------+-----------------+
+          |                 |                 |
+     PostgreSQL           Redis         StorageService
+          |                 |                 |
+   Persistent Data       Sessions      Local File Storage
 ```
 
 ### Frontend and Backend Communication
 
-The frontend uses two communication patterns:
+The application uses two communication patterns:
 
-- **Browser-to-backend through BFF:** Browser requests for Documents and authentication operations (registration, login, and logout) go through explicit same-origin Next.js Route Handlers. The BFF forwards requests to NestJS and returns backend responses to the browser, including session cookie headers when required.
-- **Server-to-backend:** Next.js Server Components and server-side application logic communicate directly with NestJS through a server-only HTTP client. The client forwards the current HttpOnly session cookie when authentication is required.
+- **Browser-to-backend through BFF:** Browser requests go through explicit same-origin Next.js Route Handlers, which forward requests and relevant response headers to and from NestJS.
+- **Server-to-backend:** Next.js Server Components and server-side application logic communicate directly with NestJS through a server-only HTTP client.
 
-The BFF keeps browser-to-backend communication same-origin. NestJS remains responsible for authentication, session validation, authorization, business logic, request validation, and tenant isolation. The BFF does not replace backend security or domain logic.
+The current session cookie is forwarded when authentication is required.
+
+Server Components do not call the application's own BFF Route Handlers.
+
+NestJS remains responsible for session validation, authorization, request validation, business logic, and tenant isolation.
 
 ### Data and Infrastructure
 
-- **PostgreSQL** stores users, organizations, memberships, and document metadata.
-- **Redis** stores server-side session data with a configured time-to-live.
-- **Docker Compose** provides local PostgreSQL and Redis services.
-- The backend accesses PostgreSQL through Prisma and Redis through its Redis service.
+- **PostgreSQL:** Persistent application data, including users, organizations, memberships, and document metadata.
+- **Redis:** Server-side authentication sessions with a configured TTL.
+- **Local File Storage:** Private storage for uploaded document contents, accessed through a backend storage abstraction.
+- **Docker Compose:** Local PostgreSQL and Redis infrastructure.
+
+Document contents are stored separately from PostgreSQL. File access is controlled through authenticated and organization-scoped backend endpoints.
 
 ### Repository Structure
 
@@ -118,48 +127,36 @@ The BFF keeps browser-to-backend communication same-origin. NestJS remains respo
 ai-knowledge-hub-next/
 ├── backend/
 │   ├── prisma/
-│   │   ├── migrations/
-│   │   ├── schema.prisma
-│   │   ├── enums.prisma
-│   │   ├── user.prisma
-│   │   ├── organization.prisma
-│   │   ├── document.prisma
-│   │   └── seed.ts
 │   ├── src/
 │   ├── test/
-│   ├── prisma7.config.ts
 │   ├── package.json
 │   └── README.md
-│
 ├── src/
 │   ├── app/
 │   ├── features/
 │   └── shared/
-│
+├── docs/
+│   ├── BACKLOG.md
+│   └── ROADMAP.md
 ├── public/
 ├── docker-compose.yml
 ├── .env.docker.example
 ├── next.config.ts
 ├── package.json
+├── CHANGELOG.md
 └── README.md
 ```
 
-The frontend uses feature-oriented organization, while the backend follows NestJS modular architecture. The Prisma schema is split into multiple files to keep database models and enums organized by domain.
-
-For backend-specific architecture and setup instructions, see [`backend/README.md`](backend/README.md).
-
----
+The frontend follows feature-oriented organization, while the backend follows NestJS modular architecture.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 24.x
-- npm
-- Docker with Docker Compose
-- Git
-
-The project has been developed with Node.js `24.21.0` and npm `11.19.0`.
+- Node.js 24.x.
+- npm.
+- Docker with Docker Compose.
+- Git.
 
 ### 1. Clone the Repository
 
@@ -173,37 +170,40 @@ cd ai-knowledge-hub-next
 Install frontend dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
 Install backend dependencies:
 
 ```bash
 cd backend
-npm install
+npm ci
 cd ..
 ```
 
 ### 3. Configure Infrastructure Environment
 
-Create the local Docker environment file:
+From the repository root:
 
 ```bash
 cp .env.docker.example .env.docker
 ```
 
-Configure the PostgreSQL and Redis connection settings and credentials in `.env.docker`.
+Configure the local environment using the provided example.
 
-The example configuration includes:
+| Variable            | Purpose                          |
+| ------------------- | -------------------------------- |
+| `POSTGRES_USER`     | PostgreSQL username              |
+| `POSTGRES_PASSWORD` | PostgreSQL password              |
+| `POSTGRES_DB`       | PostgreSQL database name         |
+| `POSTGRES_PORT`     | PostgreSQL host port             |
+| `DATABASE_URL`      | Backend database connection      |
+| `REDIS_URL`         | Backend Redis connection         |
+| `UPLOADS_DIR`       | Local document storage directory |
 
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `POSTGRES_DB`
-- `POSTGRES_PORT`
-- `DATABASE_URL`
-- `REDIS_URL`
+The default upload directory is `./storage/uploads`, resolved relative to the backend process working directory.
 
-The environment file contains local development configuration and must not be committed.
+Environment files containing local credentials must not be committed.
 
 ### 4. Configure Frontend Environment
 
@@ -213,15 +213,15 @@ Create `.env.local` in the repository root:
 touch .env.local
 ```
 
-Add the backend API URL to `.env.local`:
+Add the backend API URL:
 
 ```env
 BACKEND_API_URL=http://localhost:3001/api
 ```
 
-This server-only variable is used by the Next.js backend client to communicate with NestJS. Browser requests use same-origin Next.js BFF endpoints and do not need direct access to the backend URL.
+This server-only variable is used by the Next.js backend client.
 
-The `.env.local` file contains local development configuration and must not be committed.
+Browser requests use same-origin BFF endpoints and do not require a public backend API URL.
 
 ### 5. Start Infrastructure
 
@@ -231,9 +231,7 @@ From the repository root:
 docker compose --env-file .env.docker up -d
 ```
 
-This starts the PostgreSQL and Redis services defined in Docker Compose.
-
-Check their status:
+Check service status:
 
 ```bash
 docker compose --env-file .env.docker ps
@@ -250,7 +248,9 @@ npm run prisma:generate
 npm run prisma:seed
 ```
 
-Existing migrations are applied to the local development database. The Prisma Client is generated, and the development seed populates initial data.
+This applies development migrations, generates Prisma Client, and populates initial development data.
+
+Seeded document records may not have corresponding physical files. Upload new documents to verify the complete file lifecycle.
 
 ### 7. Start the Backend
 
@@ -260,13 +260,9 @@ From `backend/`, in a separate terminal:
 npm run start:dev
 ```
 
-Backend URL:
+Backend URL: http://localhost:3001
 
-```text
-http://localhost:3001
-```
-
-The API is available under the `/api` prefix.
+The REST API is available under the `/api` prefix.
 
 ### 8. Start the Frontend
 
@@ -276,114 +272,75 @@ From the repository root, in another terminal:
 npm run dev
 ```
 
-Frontend URL:
+Frontend URL: http://localhost:3000
 
-```text
-http://localhost:3000
-```
+Register a development account to access protected application features.
 
-For database migrations, Prisma configuration, seed information, and backend development commands, see [`backend/README.md`](backend/README.md).
-
----
+For additional configuration and database management instructions, see the [Backend README](backend/README.md).
 
 ## Development Commands
 
 Run frontend commands from the repository root.
 
-| Command                | Purpose                                           |
-| ---------------------- | ------------------------------------------------- |
-| `npm run dev`          | Start the Next.js development server              |
-| `npm run build`        | Build the production application                  |
-| `npm run start`        | Start the production application                  |
-| `npm run lint`         | Run ESLint                                        |
-| `npm run lint:fix`     | Run ESLint and automatically fix supported issues |
-| `npm run typecheck`    | Run TypeScript type checking                      |
-| `npm run format`       | Format project files with Prettier                |
-| `npm run format:check` | Check formatting without modifying files          |
+| Command                | Purpose                          |
+| ---------------------- | -------------------------------- |
+| `npm run dev`          | Start the development server     |
+| `npm run build`        | Build the production application |
+| `npm run start`        | Start the production application |
+| `npm run lint`         | Run ESLint                       |
+| `npm run lint:fix`     | Fix supported ESLint issues      |
+| `npm run typecheck`    | Run TypeScript type checking     |
+| `npm run format`       | Format project files             |
+| `npm run format:check` | Check project formatting         |
 
-Backend commands are documented in [`backend/README.md`](backend/README.md).
+Backend commands are documented in the [Backend README](backend/README.md).
 
----
+## Testing and Verification
 
-## Current Project Status
+The project uses static analysis, automated backend tests, and manual functional verification.
 
-The project is being developed incrementally, with each milestone introducing a coherent and verifiable set of capabilities.
+### Frontend
 
-### Implemented
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
 
-#### Frontend
+### Backend
 
-- React and TypeScript frontend foundation.
-- Next.js App Router migration.
-- Application layouts and routing.
-- Feature-oriented frontend structure.
-- Dashboard, Documents, Chat, and Settings UI foundations.
-- Document list and details views.
-- Loading, error, and not-found states.
-- Document listing, search, filtering, sorting, and pagination integrated with the backend.
-- Document metadata creation through the Next.js BFF.
-- Server-side document data retrieval.
-- User registration and login flows integrated with the NestJS backend.
-- Automatic login after successful registration.
-- Logout with server-side session invalidation.
-- HttpOnly session cookie handling.
-- Server-side current-user retrieval through the backend API.
-- Protected application routes with Next.js Proxy and server-side authentication checks.
-- Browser-based authentication requests routed through explicit Next.js BFF endpoints.
-- Shared BFF request forwarding and backend-unavailable error handling.
-- Same-origin session cookie handling for login, registration, and logout.
+Run from `backend/`:
 
-#### Backend
+```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run test:e2e
+npm run build
+```
 
-- NestJS backend foundation.
-- PostgreSQL integration through Docker Compose.
-- Redis integration through Docker Compose.
-- Prisma database integration with a multi-file schema.
-- PostgreSQL naming conventions using lowercase plural `snake_case` table names, `snake_case` columns, and mapped enum types.
-- Database migrations and idempotent development seed.
-- Users and Organizations modules.
-- User registration with automatic session creation and login.
-- Login and logout endpoints.
-- Argon2id password hashing and verification.
-- Server-side session management using Redis.
-- HttpOnly session cookie with a seven-day TTL.
-- Current-user endpoint.
-- Authentication guard for protected routes.
-- Server-derived organization context based on authenticated user memberships.
-- Documents CRUD API.
-- Organization-scoped document operations.
-- Pagination, filtering, and sorting.
-- DTO-based request validation.
-- Standardized API error handling.
-- Unit tests and HTTP integration tests for authentication and document operations.
+Backend testing includes unit tests and HTTP integration tests. External infrastructure dependencies are mocked where appropriate.
 
-### In Progress
+## Documentation
 
-### Planned
-
-- User profile and account management.
-- Organization and workspace management improvements.
-- Physical document upload and file storage.
-- Document text extraction and processing.
-- Background processing workflows.
-- Embeddings and vector search.
-- RAG-based knowledge retrieval.
-- AI-powered chat.
-- Agent and MCP integrations.
-- Production deployment and observability.
-
----
+| Document                             | Description                                               |
+| ------------------------------------ | --------------------------------------------------------- |
+| [Backend README](backend/README.md)  | Backend architecture, configuration, API, and development |
+| [Changelog](CHANGELOG.md)            | Release history and notable changes                       |
+| [Roadmap](docs/ROADMAP.md)           | Development milestones and planned capabilities           |
+| [Technical Backlog](docs/BACKLOG.md) | Deferred improvements and technical debt                  |
 
 ## Development Approach
 
 The project follows these principles:
 
-- **Incremental development** — implement and verify one capability at a time.
-- **Clear separation of concerns** — keep frontend, backend, domain logic, and infrastructure responsibilities distinct.
-- **Type safety** — use TypeScript and explicit contracts.
-- **Modular architecture** — organize functionality around application domains.
-- **Secure defaults** — validate external input, hash passwords, use HttpOnly cookies, and enforce authorization on the backend.
-- **Server-side ownership of sensitive operations** — keep session validation, business rules, and tenant isolation in NestJS.
-- **Maintainability** — prefer clear and conventional solutions over unnecessary abstractions.
+- Incremental development and continuous verification.
+- Clear separation of application and infrastructure responsibilities.
+- Type-safe contracts and modular architecture.
+- Server-side ownership of authentication, authorization, and sensitive operations.
+- Maintainable solutions without unnecessary abstractions.
+- Explicit documentation of architectural compromises and technical debt.
 
-The project is developed in logical milestones. Each milestone includes implementation, verification, documentation updates, and a dedicated Git commit.
+Development milestones include implementation, verification, documentation updates, and logical Git commits.
+
+Project releases use Semantic Versioning and Git tags. Notable changes are recorded in the changelog.
