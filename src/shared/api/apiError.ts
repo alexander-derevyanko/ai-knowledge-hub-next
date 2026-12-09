@@ -4,30 +4,42 @@ interface ApiErrorDetail {
 }
 
 interface ApiErrorResponse {
+  code?: string;
   message?: string | string[];
   details?: ApiErrorDetail[];
 }
 
-export async function getApiErrorMessage(response: Response): Promise<string> {
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly statusCode: number,
+    public readonly code?: string,
+  ) {
+    super(message);
+
+    this.name = 'ApiError';
+  }
+}
+
+export async function getApiError(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => null)) as ApiErrorResponse | null;
 
-  if (!body) {
-    return `Request failed with status ${response.status}`;
-  }
+  const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
 
-  const message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
-
-  const details = body.details
+  const details = body?.details
     ?.flatMap(({ field, messages }) => messages.map((item) => `${field}: ${item}`))
     .join('; ');
 
-  if (message && details) {
-    return `${message}: ${details}`;
-  }
+  const errorMessage =
+    message && details
+      ? `${message}: ${details}`
+      : message || `Request failed with status ${response.status}`;
 
-  if (message) {
-    return message;
-  }
+  return new ApiError(errorMessage, response.status, body?.code);
+}
 
-  return `Request failed with status ${response.status}`;
+export async function getApiErrorMessage(response: Response): Promise<string> {
+  const error = await getApiError(response);
+
+  return error.message;
 }

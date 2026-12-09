@@ -1,4 +1,4 @@
-import { getApiErrorMessage } from '@/shared/api/apiError';
+import { getApiError, getApiErrorMessage } from '@/shared/api/apiError';
 
 import { mapDocumentsQueryToSearchParams } from '../mappers/document-query.mapper';
 import type { DocumentsQuery } from '../types/document-query';
@@ -62,4 +62,22 @@ export async function createDocument(input: CreateDocumentInput): Promise<Docume
   }
 
   return (await response.json()) as Document;
+}
+
+export async function deleteDocument(id: string): Promise<void> {
+  let response: Response;
+
+  try {
+    response = await fetch(`/api/documents/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+  } catch {
+    throw new Error('Unable to connect to the documents server');
+  }
+
+  if (!response.ok) {
+    throw await getApiError(response);
+  }
 }

@@ -1,0 +1,146 @@
+.delete-document-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 12px 19px;
+  color: #b91c1c;
+  background: #fff;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.delete-document-button:hover {
+  background: #fef2f2;
+  border-color: #f87171;
+}
+
+.delete-document-dialog {
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 28px;
+  overflow-y: auto;
+  color: #171923;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 15%);
+}
+
+.delete-document-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.delete-document-dialog__icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+  place-items: center;
+  color: #dc2626;
+  background: #fef2f2;
+  border-radius: 50%;
+}
+
+.delete-document-dialog__title {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.delete-document-dialog__description {
+  margin: 0;
+  color: #6b7280;
+  font-size: 15px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.delete-document-dialog__error {
+  margin: 16px 0 0;
+  color: #b91c1c;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.delete-document-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.delete-document-dialog__actions button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-document-dialog__cancel {
+  color: #374151;
+  background: #fff;
+  border: 1px solid #d1d5db;
+}
+
+.delete-document-dialog__cancel:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.delete-document-dialog__confirm {
+  color: #fff;
+  background: #dc2626;
+  border: 1px solid #dc2626;
+}
+
+.delete-document-dialog__confirm:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.delete-document-dialog__actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.delete-document-button:focus-visible,
+.delete-document-dialog__actions button:focus-visible {
+  outline: 3px solid rgb(220 38 38 / 25%);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .delete-document-button {
+    width: 100%;
+  }
+
+  .delete-document-dialog {
+    padding: 22px;
+  }
+
+  .delete-document-dialog__actions button {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delete-document-button {
+    transition: none;
+  }
+}

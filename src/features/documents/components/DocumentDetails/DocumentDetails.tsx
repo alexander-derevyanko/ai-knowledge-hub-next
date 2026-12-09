@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import BackButton from '../BackButton/BackButton';
+import DeleteDocumentButton from '../DeleteDocumentButton/DeleteDocumentButton';
 import DocumentStatus from '@/shared/components/ui/DocumentStatus/DocumentStatus';
 import { getDocumentByIdServer } from '@/features/documents/api/documentsServerApi';
 import { formatFileSize } from '@/shared/utils/formatFileSize';
@@ -99,6 +100,8 @@ export default async function DocumentDetailsPage({ id }: DocumentDetailsProps) 
       </section>
 
       <footer className="document-details__footer">
+        <DeleteDocumentButton documentId={document.id} documentTitle={document.title} />
+
         <a
           className="document-details__button"
           href={`/api/documents/${encodeURIComponent(document.id)}/file`}

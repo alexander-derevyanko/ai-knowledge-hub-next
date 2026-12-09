@@ -208,7 +208,9 @@
 
 .document-details__footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-top: 32px;
   padding-top: 24px;
   border-top: 1px solid #eaecf0;
@@ -321,6 +323,8 @@
   }
 
   .document-details__footer {
+    flex-direction: column;
+    align-items: stretch;
     padding-top: 22px;
     margin-top: 24px;
   }
