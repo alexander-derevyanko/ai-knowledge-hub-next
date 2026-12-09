@@ -32,15 +32,31 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  let body: unknown;
+  const contentType = request.headers.get('Content-Type');
+  const mediaType = contentType?.split(';')[0].trim().toLowerCase();
 
-  try {
-    body = await request.json();
-  } catch {
+  if (mediaType !== 'multipart/form-data' || !contentType) {
+    return Response.json(
+      {
+        statusCode: 415,
+        code: 'UNSUPPORTED_MEDIA_TYPE',
+        message: 'Expected multipart/form-data',
+      },
+      {
+        status: 415,
+        headers: {
+          'Cache-Control': 'no-store',
+        },
+      },
+    );
+  }
+
+  if (!request.body) {
     return Response.json(
       {
         statusCode: 400,
-        message: 'Invalid JSON request body',
+        code: 'INVALID_REQUEST_BODY',
+        message: 'Request body is required',
       },
       {
         status: 400,
@@ -54,8 +70,10 @@ export async function POST(request: Request): Promise<Response> {
   return forwardBackendRequest('/documents', {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': contentType,
     },
-    body: JSON.stringify(body),
+    body: request.body,
+    duplex: 'half',
+    signal: request.signal,
   });
 }

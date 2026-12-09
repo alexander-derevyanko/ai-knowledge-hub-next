@@ -6,12 +6,16 @@ import { SESSION_COOKIE_NAME } from '@/shared/constants/auth';
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL;
 
+export type BackendRequestInit = RequestInit & {
+  duplex?: 'half';
+};
+
 /**
  * Server-side HTTP client for NestJS.
  * Automatically forwards the current user's HttpOnly session cookie.
  * Next.js → NestJS transport client
  */
-export async function backendFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function backendFetch(path: string, init: BackendRequestInit = {}): Promise<Response> {
   if (!BACKEND_API_URL) {
     throw new Error('BACKEND_API_URL is not configured');
   }

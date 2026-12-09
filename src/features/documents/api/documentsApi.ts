@@ -38,6 +38,12 @@ export async function fetchDocuments(
 }
 
 export async function createDocument(input: CreateDocumentInput): Promise<Document> {
+  const formData = new FormData();
+
+  formData.append('title', input.title);
+  formData.append('category', input.category);
+  formData.append('file', input.file);
+
   let response: Response;
 
   try {
@@ -45,10 +51,7 @@ export async function createDocument(input: CreateDocumentInput): Promise<Docume
       method: 'POST',
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(input),
+      body: formData,
     });
   } catch {
     throw new Error('Unable to connect to the documents server');

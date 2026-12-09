@@ -1,12 +1,19 @@
 'use client';
 
-import { useForm, useWatch } from 'react-hook-form';
 import { useRef } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 
 import type { DocumentUploadFormValues } from '@/features/documents/types/document';
-import { DocumentCategory } from '@/shared/types/document';
+import { DocumentCategory, DocumentType } from '@/shared/types/document';
+import { CATEGORY_LABELS } from '@/shared/constants/document';
+import { getDocType } from '@/shared/utils/getDocType';
+import { formatFileSize } from '@/shared/utils/formatFileSize';
 
 import './DocumentUploadModal.css';
+
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
+
+const ALLOWED_FILE_EXTENSIONS = Object.values(DocumentType).map((type) => `.${type.toLowerCase()}`);
 
 type DocumentUploadModalProps = {
   onClose: () => void;
@@ -18,14 +25,16 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
     control,
     register,
     handleSubmit,
-    reset,
-    formState: { errors },
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
   } = useForm<DocumentUploadFormValues>({
     mode: 'onTouched',
     reValidateMode: 'onChange',
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
   const selectedFiles = useWatch({
     control,
     name: 'file',
@@ -43,28 +52,42 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
           return 'File is required';
         }
 
-        const allowedExtensions = ['pdf', 'docx', 'txt', 'md'];
-        const extension = file.name.split('.').pop()?.toLowerCase();
+        return (
+          (file.name.includes('.') && getDocType(file.name) !== null) ||
+          'Invalid file format. Please upload a PDF, DOCX, TXT or MD file.'
+        );
+      },
+      fileSize: (files) => {
+        const file = files?.[0];
 
-        if (!extension || !allowedExtensions.includes(extension)) {
-          return `Invalid file format. Please upload a ${allowedExtensions.join(', ')} file.`;
-        }
+        return !file || file.size <= MAX_FILE_SIZE || 'File size must not exceed 20 MB';
+      },
+      notEmpty: (files) => {
+        const file = files?.[0];
 
-        return true;
+        return !file || file.size > 0 || 'File cannot be empty';
       },
     },
   });
 
-  const onSubmit = (data: DocumentUploadFormValues) => {
-    onSubmitDoc(data);
-    reset();
+  const onSubmit = async (data: DocumentUploadFormValues) => {
+    clearErrors('root.server');
+
+    try {
+      await onSubmitDoc(data);
+    } catch (error) {
+      setError('root.server', {
+        type: 'server',
+        message: error instanceof Error ? error.message : 'Unable to upload document',
+      });
+    }
   };
 
   return (
     <div
       className="document-upload-overlay"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
+        if (!isSubmitting && e.target === e.currentTarget) {
           e.preventDefault();
           onClose();
         }
@@ -80,6 +103,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
           className="document-upload-modal__close"
           type="button"
           onClick={onClose}
+          disabled={isSubmitting}
           aria-label="Close modal"
         >
           &times;
@@ -91,7 +115,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
           Add a new document to your knowledge base.
         </p>
 
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={handleSubmit(onSubmit)} aria-busy={isSubmitting}>
           <div className="document-upload-modal__field">
             <label htmlFor="document-title">Document title *</label>
             <input
@@ -103,6 +127,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
               type="text"
               placeholder="Enter document title"
               aria-invalid={!!errors.title}
+              disabled={isSubmitting}
             />
 
             {errors.title?.message && (
@@ -115,18 +140,19 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
             <select
               {...register('category', { required: 'Category is required' })}
               id="document-category"
-              name="category"
               defaultValue=""
               aria-invalid={!!errors.category}
+              disabled={isSubmitting}
             >
               <option value="">Select category</option>
-              <option value={DocumentCategory.Architecture}>Architecture</option>
-              <option value={DocumentCategory.Development}>Development</option>
-              <option value={DocumentCategory.AI}>AI</option>
-              <option value={DocumentCategory.Product}>Product</option>
-              <option value={DocumentCategory.Business}>Business</option>
-              <option value={DocumentCategory.Security}>Security</option>
+
+              {Object.values(DocumentCategory).map((category) => (
+                <option key={category} value={category}>
+                  {CATEGORY_LABELS[category]}
+                </option>
+              ))}
             </select>
+
             {errors.category?.message && (
               <span className="document-upload-modal__error">{errors.category.message}</span>
             )}
@@ -141,6 +167,8 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
               }`}
               type="button"
               onClick={() => fileInputRef.current?.click()}
+              disabled={isSubmitting}
+              aria-describedby={errors.file ? 'document-file-error' : undefined}
             >
               <span className="document-upload-modal__file-icon" aria-hidden="true">
                 <svg
@@ -164,8 +192,8 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
 
               <span className="document-upload-modal__file-hint">
                 {selectedFile
-                  ? `${(selectedFile.size / 1024).toFixed(2)} KB`
-                  : 'PDF, DOCX, TXT, MD'}
+                  ? formatFileSize(selectedFile.size)
+                  : 'PDF, DOCX, TXT, MD — up to 20 MB'}
               </span>
             </button>
 
@@ -178,24 +206,41 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
               className="document-upload-modal__hidden-input"
               id="document-file"
               type="file"
-              accept=".pdf,.docx,.txt,.md"
+              accept={ALLOWED_FILE_EXTENSIONS.join(',')}
+              disabled={isSubmitting}
+              aria-invalid={!!errors.file}
+              aria-describedby={errors.file ? 'document-file-error' : undefined}
             />
+
             {errors.file?.message && (
-              <span className="document-upload-modal__error">{errors.file.message}</span>
+              <span id="document-file-error" className="document-upload-modal__error" role="alert">
+                {errors.file.message}
+              </span>
             )}
           </div>
+
+          {errors.root?.server?.message && (
+            <p className="document-upload-modal__error" role="alert">
+              {errors.root.server.message}
+            </p>
+          )}
 
           <div className="document-upload-modal__actions">
             <button
               className="document-upload-modal__cancel-button"
               type="button"
               onClick={onClose}
+              disabled={isSubmitting}
             >
               Cancel
             </button>
 
-            <button className="document-upload-modal__upload-button" type="submit">
-              Upload
+            <button
+              className="document-upload-modal__upload-button"
+              type="submit"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Uploading...' : 'Upload'}
             </button>
           </div>
         </form>

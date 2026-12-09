@@ -12,13 +12,12 @@ export interface DocumentsResponse {
   meta: DocumentsPaginationMeta;
 }
 
-export interface DocumentUploadFormValues {
+export interface DocumentUploadInput<TFile extends File | FileList> {
   title: string;
   category: DocumentCategory;
-  file: FileList;
+  file: TFile;
 }
 
-export type CreateDocumentInput = Pick<
-  Document,
-  'title' | 'category' | 'type' | 'fileName' | 'mimeType' | 'sizeBytes'
->;
+export type DocumentUploadFormValues = DocumentUploadInput<FileList>;
+
+export type CreateDocumentInput = DocumentUploadInput<File>;

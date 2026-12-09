@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { backendFetch } from './backendClient';
+import { backendFetch, type BackendRequestInit } from './backendClient';
 
 const FORWARDED_RESPONSE_HEADERS = [
   'Content-Type',
@@ -35,7 +35,7 @@ function createBackendUnavailableResponse(): Response {
  */
 export async function forwardBackendRequest(
   path: string,
-  init: RequestInit = {},
+  init: BackendRequestInit = {},
 ): Promise<Response> {
   try {
     const backendResponse = await backendFetch(path, init);

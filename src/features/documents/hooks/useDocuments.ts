@@ -10,20 +10,12 @@ import type {
   DocumentsResponse,
 } from '@/features/documents/types/document';
 import { DocSortOption, type DocumentsQuery } from '@/features/documents/types/document-query';
-import { DocumentCategory, DocumentType } from '@/shared/types/document';
-import { getDocType } from '@/shared/utils/getDocType';
+import { DocumentCategory } from '@/shared/types/document';
 import { isEnumValue } from '@/shared/utils/isEnumValue';
 
 import { mapSortOptionToQuery } from '../mappers/document-query.mapper';
 
 const PAGE_SIZE = 10;
-
-const MIME_TYPES: Record<DocumentType, string> = {
-  [DocumentType.PDF]: 'application/pdf',
-  [DocumentType.DOCX]: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  [DocumentType.TXT]: 'text/plain',
-  [DocumentType.MD]: 'text/markdown',
-};
 
 interface UseDocumentsOptions {
   initialData: DocumentsResponse;
@@ -125,44 +117,23 @@ export function useDocuments({ initialData }: UseDocumentsOptions) {
     setPage(nextPage);
   };
 
-  const handleDocumentUpload = async (data: DocumentUploadFormValues): Promise<boolean> => {
+  const handleDocumentUpload = async (data: DocumentUploadFormValues): Promise<void> => {
     const file = data.file[0];
 
     if (!file) {
-      return false;
-    }
-
-    const type = getDocType(file.name);
-
-    if (!type) {
-      setError('Unsupported document format');
-
-      return false;
+      throw new Error('File is required');
     }
 
     const input: CreateDocumentInput = {
       title: data.title.trim(),
       category: data.category,
-      type,
-      fileName: file.name,
-      mimeType: file.type || MIME_TYPES[type],
-      sizeBytes: file.size,
+      file,
     };
 
-    try {
-      setError(null);
+    await createDocument(input);
 
-      await createDocument(input);
-
-      setPage(1);
-      setRefreshKey((currentKey) => currentKey + 1);
-
-      return true;
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Unable to create document');
-
-      return false;
-    }
+    setPage(1);
+    setRefreshKey((currentKey) => currentKey + 1);
   };
 
   return {
