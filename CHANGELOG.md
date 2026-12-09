@@ -8,6 +8,10 @@ Frontend and backend are versioned together as a single application.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
+First formal project release, consolidating the functionality implemented during the initial five development milestones.
+
 ### Added
 
 #### Frontend
@@ -79,3 +83,6 @@ Frontend and backend are versioned together as a single application.
 - Prevented clients from assigning arbitrary document organization and uploader identifiers.
 - Restricted physical file access to authenticated and authorized backend operations.
 - Introduced server-generated storage keys and storage path validation.
+
+[Unreleased]: https://github.com/alexander-derevyanko/ai-knowledge-hub-next/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/alexander-derevyanko/ai-knowledge-hub-next/releases/tag/v0.5.0
