@@ -1,10 +1,15 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Readable } from 'node:stream';
 
 import { StorageService } from '../storage/storage.service.js';
 import { getDocumentFileMetadata } from './utils/get-document-file-metadata.js';
 import { PrismaService } from '../database/prisma.service.js';
-import type { DocumentCategory, DocumentStatus, Prisma } from '../generated/prisma/client.js';
+import { Prisma, type DocumentCategory, type DocumentStatus } from '../generated/prisma/client.js';
 
 type DocumentsModuleInfo = {
   name: string;
@@ -292,17 +297,46 @@ export class DocumentsService {
   }
 
   async deleteDocument(id: string, organizationId: string): Promise<void> {
-    const result = await this.prisma.document.deleteMany({
-      where: {
-        id,
-        organizationId,
-      },
-    });
+    let document: { storageKey: string | null };
 
-    if (result.count === 0) {
-      throw new NotFoundException({
-        code: 'DOCUMENT_NOT_FOUND',
-        message: 'Document not found',
+    try {
+      document = await this.prisma.document.delete({
+        where: {
+          id,
+          organizationId,
+        },
+        select: {
+          storageKey: true,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new NotFoundException({
+          code: 'DOCUMENT_NOT_FOUND',
+          message: 'Document not found',
+        });
+      }
+
+      throw error;
+    }
+
+    if (!document.storageKey) {
+      return;
+    }
+
+    try {
+      await this.storageService.delete(document.storageKey);
+    } catch (error) {
+      // TODO(Week 7): Persist failed cleanup tasks and retry them
+      // using a reliable background job mechanism.
+      this.logger.error(
+        `Failed to delete stored file for document ${id}: ${document.storageKey}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+
+      throw new InternalServerErrorException({
+        code: 'DOCUMENT_FILE_CLEANUP_FAILED',
+        message: 'Document record was deleted, but file cleanup failed',
       });
     }
   }

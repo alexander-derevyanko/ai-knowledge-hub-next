@@ -5,5 +5,9 @@ export abstract class StorageService {
 
   abstract read(storageKey: string): Promise<Readable>;
 
+  /**
+   * Deletes a stored file.
+   * Resolves successfully if the file does not exist.
+   */
   abstract delete(storageKey: string): Promise<void>;
 }

@@ -45,7 +45,7 @@ export class LocalStorageService extends StorageService {
   async delete(storageKey: string): Promise<void> {
     const filePath = this.resolveStoragePath(storageKey);
 
-    await rm(filePath);
+    await rm(filePath, { force: true });
   }
 
   private resolveStoragePath(storageKey: string): string {

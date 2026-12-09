@@ -76,5 +76,21 @@ describe('LocalStorageService', () => {
         code: 'ENOENT',
       });
     });
+
+    it('should resolve successfully when the file has already been deleted', async () => {
+      const storageKey = await service.save(Buffer.from('test document'));
+
+      await service.delete(storageKey);
+
+      await expect(service.delete(storageKey)).resolves.toBeUndefined();
+
+      await expect(readFile(resolve(uploadsDirectory, storageKey))).rejects.toMatchObject({
+        code: 'ENOENT',
+      });
+    });
+
+    it('should reject an invalid storage key', async () => {
+      await expect(service.delete('../../outside.txt')).rejects.toThrow('Invalid storage key');
+    });
   });
 });

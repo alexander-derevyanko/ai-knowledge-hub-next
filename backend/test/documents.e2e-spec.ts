@@ -3,6 +3,7 @@ import request from 'supertest';
 import { Readable } from 'node:stream';
 import type { Response } from 'superagent';
 
+import { Prisma } from '../src/generated/prisma/client.js';
 import { SESSION_COOKIE_NAME } from '../src/auth/constants/session.constants.js';
 import { createTestApp } from './helpers/create-test-app.js';
 
@@ -89,7 +90,7 @@ describe('Documents HTTP integration (e2e)', () => {
       count: vi.fn(),
       findFirst: vi.fn(),
       updateMany: vi.fn(),
-      deleteMany: vi.fn(),
+      delete: vi.fn(),
     },
     $transaction: vi.fn((operations: Promise<unknown>[]) => Promise.all(operations)),
   };
@@ -119,7 +120,9 @@ describe('Documents HTTP integration (e2e)', () => {
     prismaMock.document.count.mockResolvedValue(0);
     prismaMock.document.findFirst.mockResolvedValue(CREATED_DOCUMENT);
     prismaMock.document.updateMany.mockResolvedValue({ count: 1 });
-    prismaMock.document.deleteMany.mockResolvedValue({ count: 1 });
+    prismaMock.document.delete.mockResolvedValue({
+      storageKey: CREATED_DOCUMENT.storageKey,
+    });
 
     redisMock.get.mockImplementation(async (key: string) => {
       if (key === `session:${SESSION_ID}`) {
@@ -131,6 +134,7 @@ describe('Documents HTTP integration (e2e)', () => {
 
     storageMock.save.mockResolvedValue('ab/12345678-1234-4234-8234-123456789abc');
     storageMock.read.mockResolvedValue(Readable.from([PDF_CONTENT]));
+    storageMock.delete.mockResolvedValue(undefined);
 
     app = await createTestApp({
       prisma: prismaMock,
@@ -725,22 +729,78 @@ describe('Documents HTTP integration (e2e)', () => {
   });
 
   describe('DELETE /api/documents/:id', () => {
-    it('should delete a document belonging to the authenticated organization', async () => {
+    it('should delete a document and its stored file within the authenticated organization', async () => {
+      const response = await request(app.getHttpServer())
+        .delete(`/api/documents/${DOCUMENT_ID}`)
+        .set('Cookie', sessionCookie)
+        .expect(204);
+
+      expect(response.text).toBe('');
+
+      expect(prismaMock.document.delete).toHaveBeenCalledExactlyOnceWith({
+        where: {
+          id: DOCUMENT_ID,
+          organizationId: ORGANIZATION_ID,
+        },
+        select: {
+          storageKey: true,
+        },
+      });
+
+      expect(storageMock.delete).toHaveBeenCalledExactlyOnceWith(CREATED_DOCUMENT.storageKey);
+    });
+
+    it('should delete a legacy document without accessing storage', async () => {
+      prismaMock.document.delete.mockResolvedValueOnce({
+        storageKey: null,
+      });
+
       await request(app.getHttpServer())
         .delete(`/api/documents/${DOCUMENT_ID}`)
         .set('Cookie', sessionCookie)
         .expect(204);
 
-      expect(prismaMock.document.deleteMany).toHaveBeenCalledWith({
-        where: {
-          id: DOCUMENT_ID,
-          organizationId: ORGANIZATION_ID,
-        },
-      });
+      expect(prismaMock.document.delete).toHaveBeenCalledOnce();
+      expect(storageMock.delete).not.toHaveBeenCalled();
     });
 
-    it('should return DOCUMENT_NOT_FOUND when deleting a document outside the authenticated organization', async () => {
-      prismaMock.document.deleteMany.mockResolvedValue({ count: 0 });
+    it('should reject a request without a session cookie', async () => {
+      const response = await request(app.getHttpServer())
+        .delete(`/api/documents/${DOCUMENT_ID}`)
+        .expect(401);
+
+      expect(response.body).toMatchObject({
+        statusCode: 401,
+        code: 'UNAUTHORIZED',
+      });
+
+      expect(prismaMock.document.delete).not.toHaveBeenCalled();
+      expect(storageMock.delete).not.toHaveBeenCalled();
+    });
+
+    it('should reject deletion within an organization the user does not belong to', async () => {
+      const response = await request(app.getHttpServer())
+        .delete(`/api/documents/${DOCUMENT_ID}`)
+        .set('Cookie', sessionCookie)
+        .set('x-organization-id', SECOND_ORGANIZATION_ID)
+        .expect(403);
+
+      expect(response.body).toMatchObject({
+        statusCode: 403,
+        code: 'FORBIDDEN',
+      });
+
+      expect(prismaMock.document.delete).not.toHaveBeenCalled();
+      expect(storageMock.delete).not.toHaveBeenCalled();
+    });
+
+    it('should return DOCUMENT_NOT_FOUND when the document does not exist in the authenticated organization', async () => {
+      prismaMock.document.delete.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('Record not found', {
+          code: 'P2025',
+          clientVersion: '7.10.1',
+        }),
+      );
 
       const response = await request(app.getHttpServer())
         .delete(`/api/documents/${DOCUMENT_ID}`)
@@ -753,12 +813,85 @@ describe('Documents HTTP integration (e2e)', () => {
         message: 'Document not found',
       });
 
-      expect(prismaMock.document.deleteMany).toHaveBeenCalledWith({
+      expect(prismaMock.document.delete).toHaveBeenCalledExactlyOnceWith({
         where: {
           id: DOCUMENT_ID,
           organizationId: ORGANIZATION_ID,
         },
+        select: {
+          storageKey: true,
+        },
       });
+
+      expect(storageMock.delete).not.toHaveBeenCalled();
+    });
+
+    it('should return an internal server error when database deletion fails', async () => {
+      prismaMock.document.delete.mockRejectedValueOnce(new Error('Database unavailable'));
+
+      const response = await request(app.getHttpServer())
+        .delete(`/api/documents/${DOCUMENT_ID}`)
+        .set('Cookie', sessionCookie)
+        .expect(500);
+
+      expect(response.body).toMatchObject({
+        statusCode: 500,
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'Internal server error',
+      });
+
+      expect(storageMock.delete).not.toHaveBeenCalled();
+    });
+
+    it('should return DOCUMENT_FILE_CLEANUP_FAILED when storage deletion fails', async () => {
+      storageMock.delete.mockRejectedValueOnce(new Error('Storage unavailable'));
+
+      const response = await request(app.getHttpServer())
+        .delete(`/api/documents/${DOCUMENT_ID}`)
+        .set('Cookie', sessionCookie)
+        .expect(500);
+
+      expect(response.body).toMatchObject({
+        statusCode: 500,
+        code: 'DOCUMENT_FILE_CLEANUP_FAILED',
+        message: 'Document record was deleted, but file cleanup failed',
+      });
+
+      expect(prismaMock.document.delete).toHaveBeenCalledOnce();
+
+      expect(storageMock.delete).toHaveBeenCalledExactlyOnceWith(CREATED_DOCUMENT.storageKey);
+    });
+
+    it('should return DOCUMENT_NOT_FOUND when deleting an already deleted document', async () => {
+      prismaMock.document.delete
+        .mockResolvedValueOnce({
+          storageKey: CREATED_DOCUMENT.storageKey,
+        })
+        .mockRejectedValueOnce(
+          new Prisma.PrismaClientKnownRequestError('Record not found', {
+            code: 'P2025',
+            clientVersion: '7.10.1',
+          }),
+        );
+
+      await request(app.getHttpServer())
+        .delete(`/api/documents/${DOCUMENT_ID}`)
+        .set('Cookie', sessionCookie)
+        .expect(204);
+
+      const response = await request(app.getHttpServer())
+        .delete(`/api/documents/${DOCUMENT_ID}`)
+        .set('Cookie', sessionCookie)
+        .expect(404);
+
+      expect(response.body).toMatchObject({
+        statusCode: 404,
+        code: 'DOCUMENT_NOT_FOUND',
+      });
+
+      expect(prismaMock.document.delete).toHaveBeenCalledTimes(2);
+
+      expect(storageMock.delete).toHaveBeenCalledExactlyOnceWith(CREATED_DOCUMENT.storageKey);
     });
   });
 
