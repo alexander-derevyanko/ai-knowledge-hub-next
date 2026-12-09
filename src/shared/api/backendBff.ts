@@ -2,6 +2,14 @@ import 'server-only';
 
 import { backendFetch } from './backendClient';
 
+const FORWARDED_RESPONSE_HEADERS = [
+  'Content-Type',
+  'Content-Disposition',
+  'Cache-Control',
+  'X-Content-Type-Options',
+  'Set-Cookie',
+] as const;
+
 /**
  * Returns a consistent 502 response when the BFF cannot reach the backend.
  */
@@ -22,8 +30,8 @@ function createBackendUnavailableResponse(): Response {
 }
 
 /**
- * Forwards a request to NestJS and returns its response to the browser.
- * Preserves the backend status, response body, content type and Set-Cookie.
+ * Forwards a request to NestJS and streams its response to the browser.
+ * Preserves the backend status and supported response headers.
  */
 export async function forwardBackendRequest(
   path: string,
@@ -36,15 +44,12 @@ export async function forwardBackendRequest(
       'Cache-Control': 'no-store',
     });
 
-    const contentType = backendResponse.headers.get('content-type');
-    const setCookie = backendResponse.headers.get('set-cookie');
+    for (const name of FORWARDED_RESPONSE_HEADERS) {
+      const value = backendResponse.headers.get(name);
 
-    if (contentType) {
-      headers.set('Content-Type', contentType);
-    }
-
-    if (setCookie) {
-      headers.set('Set-Cookie', setCookie);
+      if (value !== null) {
+        headers.set(name, value);
+      }
     }
 
     return new Response(backendResponse.body, {

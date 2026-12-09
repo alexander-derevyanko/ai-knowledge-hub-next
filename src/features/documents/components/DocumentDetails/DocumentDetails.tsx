@@ -97,6 +97,24 @@ export default async function DocumentDetailsPage({ id }: DocumentDetailsProps) 
           </div>
         </dl>
       </section>
+
+      <footer className="document-details__footer">
+        <a
+          className="document-details__button"
+          href={`/api/documents/${encodeURIComponent(document.id)}/file`}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          Download file
+        </a>
+      </footer>
     </section>
   );
 }
