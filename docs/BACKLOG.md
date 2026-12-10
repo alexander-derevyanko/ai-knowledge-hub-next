@@ -169,6 +169,17 @@ The Dashboard currently uses temporary mock data and feature-local mock API meth
 - [ ] Verify organization-scoped statistics.
 - [ ] Add integration tests.
 
+## 7. Exclude Generated Prisma Client from Format Checks
+
+- **Priority:** Low
+- **Status:** Planned
+
+The backend `npm run format:check` command uses the Prettier glob `src/**/*.ts`, which also matches generated Prisma Client files under `backend/src/generated/prisma/`.
+
+### Implementation scope
+
+- [ ] Exclude generated Prisma Client files from format checking without modifying generated files, weakening checks for authored source, or changing default AI verification.
+
 ## Backlog Maintenance
 
 Backlog items should be reviewed at the end of each development milestone.

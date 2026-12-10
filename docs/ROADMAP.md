@@ -18,23 +18,23 @@ Detailed release history is maintained in [CHANGELOG.md](../CHANGELOG.md).
 
 Milestones represent development phases rather than strict calendar deadlines.
 
-| Milestone      | Focus                                              | Status    |
-| -------------- | -------------------------------------------------- | --------- |
-| Week 1         | React and TypeScript Foundation                    | Completed |
-| Week 2         | Next.js App Router                                 | Completed |
-| Week 3         | NestJS, PostgreSQL, and Redis                      | Completed |
-| Week 4         | Frontend and Backend Integration                   | Completed |
-| Week 5         | Document Upload and Storage                        | Completed |
-| Intermediate   | Engineering Foundation and AI-Assisted Development | Planned   |
-| Parallel Track | Frontend Redesign and Design System                | Planned   |
-| Week 6         | Document Processing and Text Extraction            | Planned   |
-| Week 7         | Background Jobs                                    | Planned   |
-| Week 8         | Embeddings and Vector Search                       | Planned   |
-| Week 9         | RAG Pipeline                                       | Planned   |
-| Week 10        | AI Chat                                            | Planned   |
-| Week 11        | Agents                                             | Planned   |
-| Week 12        | MCP Integrations                                   | Planned   |
-| Week 13        | Evaluation, Production, and Portfolio              | Planned   |
+| Milestone      | Focus                                              | Status      |
+| -------------- | -------------------------------------------------- | ----------- |
+| Week 1         | React and TypeScript Foundation                    | Completed   |
+| Week 2         | Next.js App Router                                 | Completed   |
+| Week 3         | NestJS, PostgreSQL, and Redis                      | Completed   |
+| Week 4         | Frontend and Backend Integration                   | Completed   |
+| Week 5         | Document Upload and Storage                        | Completed   |
+| Intermediate   | Engineering Foundation and AI-Assisted Development | In Progress |
+| Parallel Track | Frontend Redesign and Design System                | Planned     |
+| Week 6         | Document Processing and Text Extraction            | Planned     |
+| Week 7         | Background Jobs                                    | Planned     |
+| Week 8         | Embeddings and Vector Search                       | Planned     |
+| Week 9         | RAG Pipeline                                       | Planned     |
+| Week 10        | AI Chat                                            | Planned     |
+| Week 11        | Agents                                             | Planned     |
+| Week 12        | MCP Integrations                                   | Planned     |
+| Week 13        | Evaluation, Production, and Portfolio              | Planned     |
 
 ## Engineering Foundation and AI-Assisted Development
 
@@ -42,18 +42,20 @@ This intermediate milestone establishes the engineering practices, development t
 
 It takes place after Week 5 and before Week 6.
 
-### A. AI-Assisted Development Setup
+Engineering Foundation is in progress. Block A is complete; Block B is next.
 
-- Study Codex capabilities and development workflows.
-- Establish repository-level agent instructions using `AGENTS.md`.
-- Introduce frontend and backend-specific instructions where necessary.
-- Establish context engineering practices.
-- Create reusable agent skills for recurring engineering tasks.
-- Define agent permissions, execution boundaries, and approval requirements.
-- Establish AI-assisted code review and verification practices.
-- Validate the setup through a small practical development task.
+### A. AI-Assisted Development Setup — Completed
 
-### B. Git Workflow and Continuous Integration
+- [x] Study Codex capabilities and development workflows.
+- [x] Establish repository-level agent instructions using `AGENTS.md`.
+- [x] Introduce frontend and backend-specific instructions where necessary.
+- [x] Establish context engineering practices.
+- [x] Create reusable agent skills for recurring engineering tasks.
+- [x] Define agent permissions, execution boundaries, and approval requirements.
+- [x] Establish AI-assisted code review and verification practices.
+- [x] Validate the setup through a small practical development task.
+
+### B. Git Workflow and Continuous Integration — Next
 
 - Introduce feature branches and Pull Request workflows.
 - Study Git worktrees for parallel development.
