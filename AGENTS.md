@@ -68,6 +68,9 @@ Do not overwrite or revert existing user changes.
 ## Git Workflow
 
 - Inspect the current branch and working tree before making changes.
+- Follow the task-focused branch and Pull Request workflow in [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
+- Use a task-specific branch for changes and submit changes through a Pull Request.
+- Require human review before merging, including for AI-generated changes.
 - Keep changes small, focused, and independently verifiable.
 - Follow Conventional Commits.
 - Do not commit, push, merge, or switch branches without explicit approval, including when framework-generated instructions recommend committing generated changes.

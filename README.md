@@ -329,6 +329,7 @@ Backend testing includes unit tests and HTTP integration tests. External infrast
 | ------------------------------------ | --------------------------------------------------------- |
 | [Backend README](backend/README.md)  | Backend architecture, configuration, API, and development |
 | [Changelog](CHANGELOG.md)            | Release history and notable changes                       |
+| [Git Workflow](docs/GIT_WORKFLOW.md) | Branching, Pull Requests, review, and worktrees           |
 | [Roadmap](docs/ROADMAP.md)           | Development milestones and planned capabilities           |
 | [Technical Backlog](docs/BACKLOG.md) | Deferred improvements and technical debt                  |
 
@@ -337,6 +338,8 @@ Backend testing includes unit tests and HTTP integration tests. External infrast
 ### AI-Assisted Development
 
 Repository-wide rules are defined in the root `AGENTS.md`. The scoped `src/AGENTS.md` and `backend/AGENTS.md` files contain application-specific rules, while `.agents/skills/project-verification/SKILL.md` defines change-scoped verification. Verification uses existing npm scripts with targeted execution and conditional builds; it does not duplicate detailed instructions from those files.
+
+The [Git workflow](docs/GIT_WORKFLOW.md) describes task-focused branches, Pull Requests, human review, and worktree use for isolated parallel development.
 
 The project follows these principles:
 
