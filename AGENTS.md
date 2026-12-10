@@ -60,7 +60,7 @@ Do not overwrite or revert existing user changes.
 
 - Inspect existing scripts and configuration before running checks.
 - Run relevant lint, typecheck, test, and build commands for the affected applications.
-- Prefer compact AI-oriented verification scripts when available.
+- When performing application verification, use the `project-verification` skill.
 - Preserve meaningful failure diagnostics and command exit codes.
 - Do not weaken checks, suppress failures, or change test expectations merely to make verification pass.
 - Report which checks passed, failed, or were not run, including the reason.
