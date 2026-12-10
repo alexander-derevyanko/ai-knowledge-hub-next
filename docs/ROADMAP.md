@@ -42,7 +42,7 @@ This intermediate milestone establishes the engineering practices, development t
 
 It takes place after Week 5 and before Week 6.
 
-Engineering Foundation is in progress. Block A is complete; Block B is next.
+Engineering Foundation is in progress. Block A and B.1 are completed. B.2 is in progress.
 
 ### A. AI-Assisted Development Setup — Completed
 
@@ -55,17 +55,19 @@ Engineering Foundation is in progress. Block A is complete; Block B is next.
 - [x] Establish AI-assisted code review and verification practices.
 - [x] Validate the setup through a small practical development task.
 
-### B. Git Workflow and Continuous Integration — Next
+### B. Git Workflow and Continuous Integration — In Progress
 
-- Introduce feature branches and Pull Request workflows.
-- Study Git worktrees for parallel development.
-- Establish human review requirements for AI-generated changes.
-- Introduce GitHub Actions.
-- Configure independent frontend and backend CI jobs.
-- Automate linting, type checking, testing, and production builds.
-- Configure reproducible Node.js environments and dependency installation.
-- Evaluate branch protection and required status checks.
-- Preserve the established release management workflow.
+- [x] B.1 — Establish GitHub Flow with task-focused branches.
+- [x] B.1 — Introduce Pull Requests and human review.
+- [x] B.1 — Establish squash merging and Conventional Commits.
+- [ ] B.2 — Introduce GitHub Actions.
+- [ ] B.2 — Configure independent frontend and backend CI jobs.
+- [ ] B.2 — Automate lint, typecheck, tests, and builds.
+- [ ] B.2 — Configure reproducible dependency installation.
+- [ ] B.3 — Evaluate branch protection and required status checks.
+- [ ] B.4 — Practice Git worktrees for parallel development.
+
+Existing release management practices remain in place.
 
 ### C. Full-stack Dockerization
 

@@ -14,7 +14,7 @@ This lightweight GitHub Flow supports a solo developer working with Codex. `main
 - Open a Pull Request for every change, including small documentation changes. Describe its summary, verification, and risks or limitations.
 - Every Pull Request must undergo human review before merging, including changes written or assisted by AI. In solo development, the repository owner performs a manual review of the changes before merging.
 - Squash merge is the default. Remove the source branch after merging.
-- CI and required status checks are upcoming capabilities; they are not currently implemented. Until then, run local checks appropriate to the changed files and application, following the existing `project-verification` skill. Keep verification change-scoped and report checks that passed, failed, or were skipped.
+- GitHub Actions runs independent frontend and backend verification jobs for pull requests targeting `main` and pushes to `main`. CI installs dependencies reproducibly with `npm ci`, then runs lint, typecheck, backend unit and HTTP integration tests, and production builds. CI results provide automated evidence for Pull Request review; human review is still required before merging. Run relevant local checks as well when developing, following the existing `project-verification` skill, and report checks that passed, failed, or were skipped. The current tests mock PostgreSQL and Redis and do not verify live infrastructure connectivity.
 
 ## Worktrees for parallel tasks
 

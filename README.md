@@ -323,6 +323,12 @@ npm run build
 
 Backend testing includes unit tests and HTTP integration tests. External infrastructure dependencies are mocked where appropriate.
 
+## Continuous Integration
+
+GitHub Actions runs independent frontend and backend jobs on pull requests targeting `main` and pushes to `main`. Both jobs use Node.js 24.21.0 and install locked dependencies with `npm ci`.
+
+The frontend job runs lint, typecheck, and a production build. The build receives a non-secret placeholder `BACKEND_API_URL`. The backend job generates Prisma Client, then runs lint, typecheck, unit tests, HTTP integration tests, and a production build. It uses a non-secret placeholder `DATABASE_URL` for Prisma generation. Unit tests and HTTP integration tests use mocks for PostgreSQL and Redis; the integration tests start an in-process NestJS test application, so CI does not require live PostgreSQL, Redis, or a separately running NestJS service. These checks do not validate connections to live infrastructure.
+
 ## Documentation
 
 | Document                             | Description                                               |
