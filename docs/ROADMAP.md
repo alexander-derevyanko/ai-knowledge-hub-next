@@ -42,7 +42,7 @@ This intermediate milestone establishes the engineering practices, development t
 
 It takes place after Week 5 and before Week 6.
 
-Engineering Foundation is in progress. Block A and B.1–B.3 are completed. B.4 is in progress.
+Engineering Foundation is in progress. Blocks A and B are completed. Block C is next.
 
 ### A. AI-Assisted Development Setup — Completed
 
@@ -55,7 +55,7 @@ Engineering Foundation is in progress. Block A and B.1–B.3 are completed. B.4 
 - [x] Establish AI-assisted code review and verification practices.
 - [x] Validate the setup through a small practical development task.
 
-### B. Git Workflow and Continuous Integration — In Progress
+### B. Git Workflow and Continuous Integration — Completed
 
 - [x] B.1 — Establish GitHub Flow with task-focused branches.
 - [x] B.1 — Introduce Pull Requests and human review.
@@ -66,7 +66,7 @@ Engineering Foundation is in progress. Block A and B.1–B.3 are completed. B.4 
 - [x] B.2 — Configure reproducible dependency installation.
 - [x] B.3 — Configure branch protection and required status checks.
 - [x] B.3 — Validate the protected Pull Request and required-check workflow in practice.
-- [ ] B.4 — Practice Git worktrees for parallel development.
+- [x] B.4 — Practice Git worktrees for parallel development.
 
 Existing release management practices remain in place.
 
