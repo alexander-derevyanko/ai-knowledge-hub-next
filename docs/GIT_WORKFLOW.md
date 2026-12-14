@@ -9,6 +9,8 @@ This lightweight GitHub Flow supports a solo developer working with Codex. `main
 - Keep feature branches synchronized with `main`. Fetch regularly and, when needed, rebase or merge the latest `main` into the branch before review and merge.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages. Use a Conventional Commit title for the Pull Request and resulting squash commit.
 
+Before editing, agents must verify their working directory, repository root, current branch, and working tree status. Confirm that the directory and branch match the task and preserve any existing changes.
+
 ## Pull Requests and review
 
 - Open a Pull Request for every change, including small documentation changes. Describe its summary, verification, and risks or limitations.
@@ -21,21 +23,50 @@ This lightweight GitHub Flow supports a solo developer working with Codex. `main
 
 ## Worktrees for parallel tasks
 
-Git worktrees let parallel tasks use separate working directories and branches in one repository:
+Use one task, one branch, one worktree, one Codex session, and one Pull Request. Start task branches from the latest `origin/main`, and keep worktrees in a dedicated sibling directory (for example, `../ai-knowledge-hub-worktrees/`).
 
 ```bash
 git fetch origin
-git worktree add -b feat/task-name ../ai-knowledge-hub-task origin/main
+mkdir -p ../ai-knowledge-hub-worktrees
+git worktree add --no-track -b feat/task-name ../ai-knowledge-hub-worktrees/task-name origin/main
+cd ../ai-knowledge-hub-worktrees/task-name
 git worktree list
-git worktree remove ../ai-knowledge-hub-task
 ```
 
-Create each task branch from current `origin/main`, and remove its worktree after its branch is merged or no longer needed. Coordinate overlapping changes before editing shared files or interfaces: agree on ownership or sequence the work, and integrate/review each task through its own Pull Request.
+Open each worktree in a separate VS Code window; this is the recommended current workflow for Codex. Worktrees isolate working directories, not security boundaries or sandboxes: processes can still access shared files and resources according to their permissions. They also share the repository's Git object store and refs.
 
-Worktrees share the Git object store, but their working files are separate. Dependencies may need to be installed in each worktree; environment files are not automatically available and must be configured without copying secrets into tracked files. Avoid port collisions when running multiple applications. Do not point parallel tasks at the same mutable database or shared infrastructure unless their work is coordinated and isolated.
+For the first push of a task branch, set its upstream:
+
+```bash
+git push -u origin HEAD
+```
+
+Run `git fetch origin` in a worktree to refresh remote references. To synchronize an independently owned task branch, first ensure its working tree is clean and no agent operations are active, then rebase it on current `origin/main`:
+
+```bash
+git fetch origin
+git rebase origin/main
+```
+
+Rebase only work you own; coordinate before rebasing a branch another person or session is using. Rebasing an already published task branch may require updating it with `git push --force-with-lease`, which is permitted only with explicit approval and never on `main`. Resolve overlapping changes before editing shared files or interfaces by agreeing on ownership or sequencing the edits.
+
+Dependencies and environment files are not automatically copied between worktrees. Install dependencies and configure each environment as needed; do not copy secrets into tracked files. Assign distinct application ports and isolate mutable runtime resources: use separate databases, Redis instances/namespaces, and file-storage locations for parallel tasks. Never let concurrent tasks mutate the same database or storage location without coordination.
+
+The current Docker Compose configuration uses fixed container names and ports, so separate Compose projects cannot straightforwardly start the infrastructure in parallel. Full runtime isolation is deferred to Block C (Full-stack Dockerization).
+
+After the Pull Request is squash merged, confirm the merge and that the worktree has no needed changes, then remove the worktree and its local branch:
+
+```bash
+cd /path/to/main-worktree
+git worktree list
+git worktree remove ../ai-knowledge-hub-worktrees/task-name
+git branch -d feat/task-name
+```
+
+Squash commits do not make the original branch tip an ancestor of `main`, so `git branch -d` may refuse even after a successful merge. In that case, verify the merged Pull Request and branch identity before deleting its local branch with `git branch -D`. Remove a remote branch only when repository policy permits it. Do not force-remove a worktree with uncommitted work.
 
 ## Agent permissions and releases
 
-Repository agent instructions require explicit approval before committing, pushing, merging, or switching branches, and before destructive Git operations. The branch and Pull Request workflow does not override these requirements.
+Repository agent instructions require explicit approval before committing, pushing, merging, or switching branches, and before destructive Git operations such as force-removing a worktree or force-deleting a branch. The branch and Pull Request workflow does not override these requirements.
 
 Preserve the existing release process: use Semantic Versioning, record notable changes in `CHANGELOG.md`, and publish releases using Git tags.
