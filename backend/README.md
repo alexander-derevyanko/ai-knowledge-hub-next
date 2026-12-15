@@ -258,6 +258,47 @@ Backend URL: http://localhost:3001
 
 All REST API endpoints use the global `/api` prefix.
 
+## Docker Images
+
+Build both images from the repository root using `backend/` as the build context. The final stage is the default application image.
+
+```bash
+docker build -t akh-backend:runtime backend
+docker build --target migration -t akh-backend:migration backend
+```
+
+The runtime image uses Node.js 24.21.0 and runs `node dist/main.js` as the `node` user. Supply `DATABASE_URL` and `REDIS_URL` at runtime. Mount persistent upload storage at `/app/storage/uploads` with write permissions for `node`.
+
+The migration image contains the Prisma CLI and migrations and uses `npm run prisma:migrate:deploy` as its default command. When starting the migration container, explicitly supply `DATABASE_URL` pointing to the target database.
+
+Verify both images with networking disabled and override their startup commands for these checks.
+
+```bash
+docker run --rm --network none akh-backend:runtime sh -ec '
+  test "$(node --version)" = v24.21.0
+  test "$(id -u)" -ne 0
+  test "$NODE_ENV" = production
+  test -f dist/main.js
+  test ! -e node_modules/.bin/prisma
+  test ! -e node_modules/typescript
+  npm ls --omit=dev --depth=0
+  touch "$UPLOADS_DIR/.write-check"
+  node --input-type=module <<"JS"
+import assert from "node:assert/strict";
+import argon2 from "argon2";
+import { PrismaClient } from "./dist/generated/prisma/client.js";
+
+assert.equal(typeof PrismaClient, "function");
+const hash = await argon2.hash("smoke-test");
+assert(await argon2.verify(hash, "smoke-test"));
+JS
+'
+docker run --rm --network none akh-backend:migration sh -ec '
+  test "$(id -u)" -ne 0
+  npm exec --offline -- prisma --version
+'
+```
+
 ## Authentication and Authorization
 
 The backend uses server-side session-based authentication.

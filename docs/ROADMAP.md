@@ -42,7 +42,7 @@ This intermediate milestone establishes the engineering practices, development t
 
 It takes place after Week 5 and before Week 6.
 
-Engineering Foundation is in progress. Blocks A and B are completed. Block C is next.
+Engineering Foundation is in progress. Blocks A and B are completed. Block C is in progress.
 
 ### A. AI-Assisted Development Setup — Completed
 
@@ -70,19 +70,16 @@ Engineering Foundation is in progress. Blocks A and B are completed. Block C is 
 
 Existing release management practices remain in place.
 
-### C. Full-stack Dockerization
+### C. Full-stack Dockerization — In Progress
 
-- Create production-oriented frontend and backend Dockerfiles.
-- Introduce multi-stage image builds.
-- Extend Docker Compose to run the complete application.
-- Configure internal service networking.
-- Preserve PostgreSQL, Redis, and uploaded files through persistent volumes.
-- Separate build-time and runtime configuration.
-- Establish database migration and service startup workflows.
-- Introduce healthchecks and readiness checks.
-- Apply container security best practices.
-- Preserve the existing local development workflow.
-- Extend CI with container build and startup verification.
+- [x] C.1 — Audit the current Dockerization setup and plan the rollout.
+- [x] C.2 — Dockerize the backend with separate runtime and migration targets.
+- [ ] C.3 — Dockerize the frontend with a production-oriented multi-stage build.
+- [ ] C.4 — Run the complete stack with Docker Compose and internal service networking.
+- [ ] C.5 — Separate build-time and runtime configuration and persist PostgreSQL, Redis, and uploads.
+- [ ] C.6 — Establish migration and startup workflows with health and readiness checks.
+- [ ] C.7 — Verify container security and full-stack operation while preserving the local development workflow.
+- [ ] C.8 — Extend CI with container build and startup verification.
 
 ### D. Regression Testing Foundation
 
