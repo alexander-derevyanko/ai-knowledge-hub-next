@@ -278,6 +278,40 @@ Register a development account to access protected application features.
 
 For additional configuration and database management instructions, see the [Backend README](backend/README.md).
 
+## Run the Frontend in Docker
+
+Build the image from the repository root:
+
+```bash
+docker build -t ai-knowledge-hub-frontend .
+```
+
+The build requires access to the npm registry and to `fonts.googleapis.com` and `fonts.gstatic.com`. Next.js downloads Geist and Geist Mono during the build and serves them as static assets at runtime. The build can run without a backend or a `BACKEND_API_URL` value.
+
+Start the frontend with the backend API URL reachable from the container. With Docker Desktop on macOS, use `host.docker.internal` to reach a backend running on your Mac:
+
+```bash
+docker run --rm -p 127.0.0.1:3000:3000 \
+  -e BACKEND_API_URL=http://host.docker.internal:3001/api \
+  ai-knowledge-hub-frontend
+```
+
+Open http://localhost:3000. Set the server-only `BACKEND_API_URL` when starting each container, including the backend's `/api` prefix. The same image can use a different backend URL on each run.
+
+### Local Development and Production Preview
+
+Keep using `npm run dev` with `.env.local` for local development. For a local production preview, run the generated standalone server with its static assets:
+
+```bash
+npm run build
+cp -R public .next/standalone/
+cp -R .next/static .next/standalone/.next/
+BACKEND_API_URL=http://localhost:3001/api HOSTNAME=127.0.0.1 PORT=3000 \
+  node .next/standalone/server.js
+```
+
+In Next.js 16.4.0, `npm run start` can still serve the full local build and emits a warning about standalone output. Use the standalone command above for production previews. The Docker image already includes the static assets and starts the standalone server.
+
 ## Development Commands
 
 Run frontend commands from the repository root.
@@ -286,7 +320,7 @@ Run frontend commands from the repository root.
 | ---------------------- | -------------------------------- |
 | `npm run dev`          | Start the development server     |
 | `npm run build`        | Build the production application |
-| `npm run start`        | Start the production application |
+| `npm run start`        | Run the Next.js production CLI   |
 | `npm run lint`         | Run ESLint                       |
 | `npm run lint:fix`     | Fix supported ESLint issues      |
 | `npm run typecheck`    | Run TypeScript type checking     |

@@ -1,0 +1,23 @@
+# Allow only the files used by the frontend image build.
+**
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!public/
+!src/
+
+**/AGENTS.md
+**/.git
+**/.next
+**/.cache
+**/node_modules
+**/dist
+**/coverage
+**/*.log
+**/*.tsbuildinfo
+**/.env*
+**/*.env
+**/.npmrc
+**/*.pem
+**/*.key

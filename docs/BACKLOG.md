@@ -198,6 +198,33 @@ Address the C.2 audit findings in a separate dependency remediation PR.
 - [ ] Run backend lint, typecheck, unit tests, HTTP integration tests, and build using the project-verification skill.
 - [ ] Rebuild both images and rerun the documented offline smoke checks, including Argon2 hash and verify and the Prisma CLI version. Verify that the migration target can load the Prisma configuration and deploy against a disposable PostgreSQL database.
 
+## 9. Frontend Dependency Security Remediation
+
+- **Priority:** High
+- **Status:** Planned
+- **Target:** Before Engineering Foundation Block C is complete
+
+Address the C.3 audit findings in a separate dependency remediation PR. Complete remediation before deploying the frontend to any externally accessible environment.
+
+### C.3 audit findings
+
+The full `npm audit` flagged 19 package entries, including 17 critical and two moderate entries. Several lint packages inherited the severity of the same transitive dependency. The production audit flagged one package, `next` 16.4.0, with ten advisories, including two critical findings. Both audits describe the project dependency tree. The C.3 review also inspected the Linux ARM64 standalone image for traced packages, vendored code, and base-image tooling.
+
+- **Next.js 16.4.0, SVG image optimization RCE.** The standalone image loads `sharp` 0.35.5, which meets the mitigation specified by the advisory. Next.js 16.4.1 provides the framework fix. [GHSA-2464-fhr4-w9xw](https://github.com/advisories/GHSA-2464-fhr4-w9xw)
+- **Next.js 16.4.0, typed-array cache RCE.** The application enables Cache Components and has no `use cache` functions, so the required application path was absent during review. Next.js 16.4.1 provides the framework fix. [GHSA-673q-mjm6-r5xr](https://github.com/advisories/GHSA-673q-mjm6-r5xr)
+- **Other Next.js advisories.** The image's Server Action manifest contained no actions. The self-hosted BFF reconstructs upstream responses using an allowlist that excludes upstream HTTP framing headers, which reduces exposure to the forwarding advisory. Partial Prefetching is enabled, so the reported shared-shell cache poisoning configuration does not apply. Review all remaining runtime findings as part of the upgrade, including the Image Optimization SVG rejection bypass. [Server Actions DoS advisory](https://github.com/advisories/GHSA-p3m5-59mp-jv5r), [Self-hosted forwarding advisory](https://github.com/advisories/GHSA-pc58-hwjq-p385), [November 2026 Next.js security release](https://nextjs.org/blog/november-2026-security-release)
+- **`cross-spawn` 7.0.6 via ESLint.** The audited lint dependency is absent from the standalone application tree. Next.js includes a separate vendored copy pinned upstream to 7.0.3. The critical advisory concerns Windows command execution and does not apply to the Linux image. Aim for 7.1.1 or later in the tooling tree to cover all three Windows findings, and verify the vendored version separately after upgrading Next.js. [Critical GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [High GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), [High GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f), [Next.js 16.4.0 source pin](https://github.com/vercel/next.js/blob/v16.4.0/packages/next/package.json)
+- **`minimatch` 10.2.6 via the TypeScript ESLint toolchain.** The audited copy is absent from the standalone application tree. npm in the base image contains a separate affected 10.2.5 copy. The frontend starts with `node server.js` and does not invoke npm. Track the lint-tooling and base-image versions separately. [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)
+
+The local Next.js build exited once with `SecurityFatalError` through its npm-advisory upgrade reminder. Next.js permits a short retry window, which explains why an unchanged retry succeeded with a warning. The installed version remained 16.4.0. The reviewed mitigations describe the current image and application configuration. They do not replace dependency updates.
+
+### Remediation and verification requirements
+
+- [ ] Upgrade Next.js to a supported release that includes at least the 16.4.5 security fixes. Confirm the chosen release against current advisories and verify the resolved `sharp` and vendored dependencies.
+- [ ] Update the lint toolchain to resolve the affected `cross-spawn` and `minimatch` dependencies. Review a compatible Node base image update for the affected npm-bundled `minimatch`.
+- [ ] Rerun `npm audit` and `npm audit --omit=dev`. Rebuild and inspect the standalone image for the resolved application packages, vendored code, and base-image tooling. Record remaining advisories and whether their affected paths are reachable.
+- [ ] Run frontend lint, typecheck, and production build. Rerun the standalone smoke checks with isolated mock backends. Verify non-root startup, public and generated assets, runtime backend URL switching, session forwarding, and the BFF's existing 502 responses. Verify that local development and the standalone preview still work.
+
 ## Backlog Maintenance
 
 Backlog items should be reviewed at the end of each development milestone.
