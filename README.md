@@ -296,13 +296,25 @@ docker compose --env-file .env.docker -f docker-compose.yml ps
 | PostgreSQL | `postgres:5432`                  | Internal only               |
 | Redis      | `redis://redis:6379`             | Internal only               |
 
-Open http://localhost:3000 or set `FRONTEND_PORT` to use a different loopback port. The Next.js server uses the internal backend URL, and browsers use same-origin BFF routes. The backend builds its internal database URL from the PostgreSQL settings and percent-encodes its components. The base stack uses the image's upload directory and the internal Redis URL.
+Open http://localhost:3000 or set `FRONTEND_PORT` to use a different loopback port. Exported shell variables take precedence over values in `--env-file` for Compose interpolation. Compose requires nonempty `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. The backend uses these values to construct its internal database URL and percent-encodes the credentials and database name. The backend connects to the internal Redis URL. The Next.js server receives the internal `BACKEND_API_URL` at runtime, and browsers use same-origin BFF routes.
+
+For host development, NestJS uses `DATABASE_URL`, `REDIS_URL`, and `UPLOADS_DIR`. Prisma CLI uses `DATABASE_URL`. Both load `.env.docker` and preserve values already set in the process environment. The host frontend uses the server-only `BACKEND_API_URL` from its process environment or Next.js environment files such as `.env.local`.
+
+| Compose volume  | Container mount            | Contents               |
+| --------------- | -------------------------- | ---------------------- |
+| `postgres_data` | `/var/lib/postgresql/data` | PostgreSQL data        |
+| `redis_data`    | `/data`                    | Redis data and AOF     |
+| `uploads_data`  | `/app/storage/uploads`     | Private uploaded files |
+
+The same Compose project reuses these named volumes across restarts, container recreation, image rebuilds, and `down` followed by `up`. Use the same project name when starting and stopping the stack. `down -v` deletes all three volumes and their data.
+
+Before replacing a backend container that still holds uploads in its writable layer, pause upload and deletion traffic. Back up PostgreSQL and export the contents of `/app/storage/uploads` from the old container to a private backup directory before running `down` or recreating the container. The new volume starts from the image directory and requires a separate restore of those files. Preserve their relative paths, make sure the backend's `node` user can read and write the restored files, and verify authenticated downloads before resuming traffic.
 
 ```bash
 docker compose --env-file .env.docker -f docker-compose.yml down
 ```
 
-`down` preserves the PostgreSQL and Redis volumes. Uploads live in the backend container and are lost when it is removed or replaced. Persistent uploads and configuration follow in C.5. Backend startup waits for PostgreSQL and Redis health checks. Application readiness and the migration startup workflow follow in C.6. Both app images run in production mode. Session cookies retain `Secure`, so authentication over local HTTP depends on the client's loopback cookie behavior.
+Backend startup waits for PostgreSQL and Redis health checks. Application readiness and the migration startup workflow follow in C.6. Both app images run in production mode. Session cookies retain `Secure`, so authentication over local HTTP depends on the client's loopback cookie behavior.
 
 ## Run the Frontend in Docker
 
