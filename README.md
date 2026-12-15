@@ -60,8 +60,8 @@ See the [Backend README](backend/README.md) for additional backend dependencies 
 ### Infrastructure and Development Tools
 
 - Docker and Docker Compose.
-- Node.js 24.24.0.
-- npm 11.19.0.
+- Node.js 24.21.0 and npm 11.19.0 for host-based development and CI.
+- Container images use Node.js 24.24.0 and bundled npm 11.21.3.
 - Git.
 - Husky ^9.1.7.
 - lint-staged ^17.6.0.
@@ -411,7 +411,7 @@ Backend testing includes unit tests and HTTP integration tests. External infrast
 
 ## Continuous Integration
 
-GitHub Actions runs independent frontend and backend jobs on pull requests targeting `main` and pushes to `main`. Both jobs use Node.js 24.21.0 and install locked dependencies with `npm ci`. Container images use Node.js 24.24.0 and apply the available targeted Debian security updates during the image build.
+GitHub Actions runs independent frontend and backend jobs on pull requests targeting `main` and pushes to `main`. Both jobs use Node.js 24.21.0 with npm 11.19.0 and install locked dependencies with `npm ci`. Application container images use Node.js 24.24.0 with bundled npm 11.21.3 and apply the available targeted Debian security updates during the image build.
 
 The frontend job runs lint, typecheck, and a production build. The build receives a non-secret placeholder `BACKEND_API_URL`. The backend job generates Prisma Client, then runs lint, typecheck, unit tests, HTTP integration tests, and a production build. It uses a non-secret placeholder `DATABASE_URL` for Prisma generation. Unit tests and HTTP integration tests use mocks for PostgreSQL and Redis; the integration tests start an in-process NestJS test application, so CI does not require live PostgreSQL, Redis, or a separately running NestJS service. These checks do not validate connections to live infrastructure.
 
