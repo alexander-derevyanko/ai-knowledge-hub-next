@@ -298,7 +298,7 @@ docker compose --env-file .env.docker -f docker-compose.yml up -d --no-deps --wa
 Check service status with:
 
 ```bash
-docker compose --env-file .env.docker -f docker-compose.yml ps
+docker compose --env-file .env.docker -f docker-compose.yml ps -a
 ```
 
 | Service    | Address from the Compose network | Published address           |
@@ -329,8 +329,6 @@ docker compose --env-file .env.docker -f docker-compose.yml down
 The deployment sequence waits for healthy PostgreSQL and Redis, runs a fresh one-off migration container, then starts the backend and frontend in order. Both app containers have HTTP health checks. `GET /api/health` is liveness and `GET /api/health/ready` checks PostgreSQL and Redis. A failing readiness check returns 503; Compose reports unhealthy containers but does not automatically restart them. Both app images run in production mode. Session cookies retain `Secure`, so authentication over local HTTP depends on the client's loopback cookie behavior.
 
 The migration command displays its output directly and runs even if an older migration container completed successfully. If it fails, both applications remain stopped. Correct the cause and rerun the entire sequence. A failed migration may require manual Prisma recovery; do not reset or delete volumes to bypass it. Back up persistent data before deployments. See the [backend instructions](backend/README.md#initialize-a-compose-database) for details. Running `up` directly does not stop already-running applications before migration.
-
-On subsequent deployments, use the same sequence. If migration fails, inspect the output, correct the cause, and rerun the sequence. A failed migration may require manual Prisma recovery; do not reset or delete volumes to bypass it. Back up persistent data before deployments.
 
 ## Run the Frontend in Docker
 
