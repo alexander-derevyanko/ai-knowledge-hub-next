@@ -52,7 +52,7 @@ Rebase only work you own; coordinate before rebasing a branch another person or 
 
 Dependencies and environment files are not automatically copied between worktrees. Install dependencies and configure each environment as needed; do not copy secrets into tracked files. Assign distinct application ports and isolate mutable runtime resources: use separate databases, Redis instances/namespaces, and file-storage locations for parallel tasks. Never let concurrent tasks mutate the same database or storage location without coordination.
 
-The current Docker Compose configuration uses fixed container names and ports, so separate Compose projects cannot straightforwardly start the infrastructure in parallel. Full runtime isolation is deferred to Block C (Full-stack Dockerization).
+Use a distinct Compose project name (`-p`) per worktree to isolate containers, the default network, and PostgreSQL and Redis volumes. Reuse that name for startup, migrations, and shutdown. Base Compose publishes only the frontend, so set a distinct `FRONTEND_PORT` for each running stack. The development override publishes `POSTGRES_PORT` and `REDIS_PORT` on loopback. Assign distinct values when running multiple development projects, and match each host-based backend's `DATABASE_URL` and `REDIS_URL` to its own ports. Host-based application processes also need distinct listen ports. Container uploads are tied to the backend container until C.5 adds persistence. See the [Compose instructions](../README.md#run-the-full-stack-in-docker-compose).
 
 After the Pull Request is squash merged, confirm the merge and that the worktree has no needed changes, then remove the worktree and its local branch:
 

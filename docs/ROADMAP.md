@@ -75,7 +75,7 @@ Existing release management practices remain in place.
 - [x] C.1 — Audit the current Dockerization setup and plan the rollout.
 - [x] C.2 — Dockerize the backend with separate runtime and migration targets.
 - [x] C.3 — Dockerize the frontend with a production-oriented multi-stage build.
-- [ ] C.4 — Run the complete stack with Docker Compose and internal service networking.
+- [x] C.4 — Run the complete stack with Docker Compose and internal service networking.
 - [ ] C.5 — Separate build-time and runtime configuration and persist PostgreSQL, Redis, and uploads.
 - [ ] C.6 — Establish migration and startup workflows with health and readiness checks.
 - [ ] C.7 — Verify container security and full-stack operation while preserving the local development workflow.
