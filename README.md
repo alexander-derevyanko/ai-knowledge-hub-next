@@ -415,7 +415,7 @@ The frontend job runs lint, typecheck, and a production build. The build receive
 
 ### AI-Assisted Development
 
-Repository-wide rules are defined in the root `AGENTS.md`. The scoped `src/AGENTS.md` and `backend/AGENTS.md` files contain application-specific rules, while `.agents/skills/project-verification/SKILL.md` defines change-scoped verification. Verification uses existing npm scripts with targeted execution and conditional builds; it does not duplicate detailed instructions from those files.
+Start with the root `AGENTS.md` navigation map and load only task-relevant context. The scoped `src/AGENTS.md` and `backend/AGENTS.md` files define application rules; `.agents/skills/project-verification/SKILL.md` defines scoped checks and when prior results remain valid. The Git workflow documents session handoffs and baseline comparison.
 
 The [Git workflow](docs/GIT_WORKFLOW.md) describes task-focused branches, Pull Requests, human review, and worktree use for isolated parallel development.
 

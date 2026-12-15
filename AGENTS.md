@@ -13,15 +13,17 @@ For cross-application changes, follow both.
 
 ## Project Context
 
-Use the following sources when relevant to the task:
+Load context progressively: start with the task and this file, then read only the relevant sections and scoped instructions before inspecting implementation.
 
-- `README.md` — project overview, architecture, and frontend development.
-- `backend/README.md` — backend architecture, API, and development.
-- `docs/ROADMAP.md` — planned development milestones.
-- `docs/BACKLOG.md` — deferred improvements and technical debt.
-- Application-specific `package.json` and `package-lock.json` — dependencies and available commands.
+- [README.md](README.md): project overview, architecture, structure, development, and AI workflow.
+- [backend/README.md](backend/README.md): backend architecture, API, configuration, and development.
+- [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/BACKLOG.md](docs/BACKLOG.md): planned milestones and deferred work.
+- [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md): task branches, sessions, worktrees, and Pull Requests.
+- [.agents/skills/project-verification/SKILL.md](.agents/skills/project-verification/SKILL.md): scoped application verification.
+- `src/AGENTS.md` and `backend/AGENTS.md`: read before working in their respective applications; follow both for cross-application work.
+- Application `package.json` and lockfile: consult when dependencies or available commands matter.
 
-Read only the documentation and source files relevant to the current task. Verify assumptions against the actual implementation.
+Verify assumptions against the current implementation when they affect the task.
 
 ## Engineering Principles
 
