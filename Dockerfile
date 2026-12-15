@@ -1,6 +1,13 @@
-FROM node:24.21.0-bookworm-slim AS base
+FROM node:24.24.0-bookworm-slim AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        bsdutils libc-bin libc6 libblkid1 libmount1 libpam-modules libpam-modules-bin \
+        libpam-runtime libpam0g libsmartcols1 libuuid1 libzstd1 mount util-linux \
+        util-linux-extra zlib1g \
+    && rm -rf /var/lib/apt/lists/*
 
 FROM base AS build-dependencies
 ENV HUSKY=0
