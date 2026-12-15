@@ -117,7 +117,7 @@ NestJS remains responsible for session validation, authorization, request valida
 - **PostgreSQL:** Persistent application data, including users, organizations, memberships, and document metadata.
 - **Redis:** Server-side authentication sessions with a configured TTL.
 - **Local File Storage:** Private storage for uploaded document contents, accessed through a backend storage abstraction.
-- **Docker Compose:** Local PostgreSQL and Redis infrastructure.
+- **Docker Compose:** Full-stack runtime and PostgreSQL and Redis for host-based development.
 
 Document contents are stored separately from PostgreSQL. File access is controlled through authenticated and organization-scoped backend endpoints.
 
@@ -140,6 +140,7 @@ ai-knowledge-hub-next/
 │   └── ROADMAP.md
 ├── public/
 ├── docker-compose.yml
+├── docker-compose.dev.yml
 ├── .env.docker.example
 ├── next.config.ts
 ├── package.json
@@ -149,7 +150,7 @@ ai-knowledge-hub-next/
 
 The frontend follows feature-oriented organization, while the backend follows NestJS modular architecture.
 
-## Getting Started
+## Host-Based Development
 
 ### Prerequisites
 
@@ -197,11 +198,12 @@ Configure the local environment using the provided example.
 | `POSTGRES_PASSWORD` | PostgreSQL password              |
 | `POSTGRES_DB`       | PostgreSQL database name         |
 | `POSTGRES_PORT`     | PostgreSQL host port             |
+| `REDIS_PORT`        | Redis host port                  |
 | `DATABASE_URL`      | Backend database connection      |
 | `REDIS_URL`         | Backend Redis connection         |
 | `UPLOADS_DIR`       | Local document storage directory |
 
-The default upload directory is `./storage/uploads`, resolved relative to the backend process working directory.
+Keep the host-based `DATABASE_URL` and `REDIS_URL` in sync with the published ports. Percent-encode the database username and password in `DATABASE_URL` when they contain URL-special characters. Use a URL-safe database name such as `ai_knowledge_hub` for compatibility with the PostgreSQL driver and Prisma CLI. The default upload directory is `./storage/uploads`, resolved relative to the backend process working directory.
 
 Environment files containing local credentials must not be committed.
 
@@ -228,13 +230,13 @@ Browser requests use same-origin BFF endpoints and do not require a public backe
 From the repository root:
 
 ```bash
-docker compose --env-file .env.docker up -d
+docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis
 ```
 
 Check service status:
 
 ```bash
-docker compose --env-file .env.docker ps
+docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml ps postgres redis
 ```
 
 ### 6. Initialize the Database
@@ -277,6 +279,30 @@ Frontend URL: http://localhost:3000
 Register a development account to access protected application features.
 
 For additional configuration and database management instructions, see the [Backend README](backend/README.md).
+
+## Run the Full Stack in Docker Compose
+
+Copy `.env.docker.example` to `.env.docker` if needed and configure the PostgreSQL credentials. Apply the existing database migrations before using database-backed features. Follow the host-based database initialization above or [run the migration image manually](backend/README.md#initialize-a-compose-database). If you switch from host-based infrastructure to full-stack mode, bring down the development services with the same project name before starting the base configuration. Compose reuses that project's PostgreSQL and Redis volumes.
+
+```bash
+docker compose --env-file .env.docker -f docker-compose.yml up -d --build
+docker compose --env-file .env.docker -f docker-compose.yml ps
+```
+
+| Service    | Address from the Compose network | Published address           |
+| ---------- | -------------------------------- | --------------------------- |
+| Frontend   | `http://frontend:3000`           | `127.0.0.1:3000` by default |
+| Backend    | `http://backend:3001/api`        | Internal only               |
+| PostgreSQL | `postgres:5432`                  | Internal only               |
+| Redis      | `redis://redis:6379`             | Internal only               |
+
+Open http://localhost:3000 or set `FRONTEND_PORT` to use a different loopback port. The Next.js server uses the internal backend URL, and browsers use same-origin BFF routes. The backend builds its internal database URL from the PostgreSQL settings and percent-encodes its components. The base stack uses the image's upload directory and the internal Redis URL.
+
+```bash
+docker compose --env-file .env.docker -f docker-compose.yml down
+```
+
+`down` preserves the PostgreSQL and Redis volumes. Uploads live in the backend container and are lost when it is removed or replaced. Persistent uploads and configuration follow in C.5. Backend startup waits for PostgreSQL and Redis health checks. Application readiness and the migration startup workflow follow in C.6. Both app images run in production mode. Session cookies retain `Secure`, so authentication over local HTTP depends on the client's loopback cookie behavior.
 
 ## Run the Frontend in Docker
 

@@ -181,6 +181,7 @@ POSTGRES_USER=akh_user
 POSTGRES_PASSWORD=replace_with_a_local_password
 POSTGRES_DB=ai_knowledge_hub
 POSTGRES_PORT=5432
+REDIS_PORT=6379
 
 DATABASE_URL=postgresql://akh_user:replace_with_a_local_password@localhost:5432/ai_knowledge_hub?schema=public
 
@@ -189,7 +190,7 @@ REDIS_URL=redis://localhost:6379
 UPLOADS_DIR=./storage/uploads
 ```
 
-Use your own local credentials.
+Use your own local credentials. Percent-encode the username and password when placing them in `DATABASE_URL`. Use a URL-safe database name such as `ai_knowledge_hub` for compatibility with the PostgreSQL driver and Prisma CLI. If you change an infrastructure host port, update its URL as well.
 
 The backend and Prisma configuration load the repository-level environment configuration during local development.
 
@@ -200,13 +201,13 @@ The `.env.docker` file must not be committed.
 From the repository root:
 
 ```bash
-docker compose --env-file .env.docker up -d
+docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis
 ```
 
 Check service status:
 
 ```bash
-docker compose --env-file .env.docker ps
+docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml ps postgres redis
 ```
 
 Default local service addresses:
@@ -221,7 +222,7 @@ Both services use named Docker volumes.
 Stop the infrastructure:
 
 ```bash
-docker compose --env-file .env.docker down
+docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml down
 ```
 
 **Warning:** Using `docker compose down -v` removes named volumes and deletes their stored data.
@@ -270,6 +271,37 @@ docker build --target migration -t akh-backend:migration backend
 The runtime image uses Node.js 24.21.0 and runs `node dist/main.js` as the `node` user. Supply `DATABASE_URL` and `REDIS_URL` at runtime. Mount persistent upload storage at `/app/storage/uploads` with write permissions for `node`.
 
 The migration image contains the Prisma CLI and migrations and uses `npm run prisma:migrate:deploy` as its default command. When starting the migration container, explicitly supply `DATABASE_URL` pointing to the target database.
+
+### Initialize a Compose Database
+
+Run from the repository root. Use the same Compose project name when starting PostgreSQL and the full stack. This example uses `-p akh-local`.
+
+```bash
+docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --wait postgres
+docker build --target migration -t akh-backend:migration backend
+```
+
+In Bash or Zsh, enter the database URL at the hidden prompt below. Use the configured database name and percent-encoded PostgreSQL credentials with the internal address `postgres:5432` and the `?schema=public` query.
+
+```bash
+(
+  printf 'Database URL (input hidden): '
+  read -rs DATABASE_URL
+  printf '\n'
+  export DATABASE_URL
+  docker run --rm --network akh-local_default --env DATABASE_URL akh-backend:migration
+)
+```
+
+After migrations succeed, start the full stack with the same project name:
+
+```bash
+docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --build
+```
+
+The backend listens at `http://backend:3001/api` on the Compose network and connects to `postgres:5432` and `redis:6379`. `GET /api/health` returns service status and does not test database or Redis readiness. The [full-stack instructions](../README.md#run-the-full-stack-in-docker-compose) cover shutdown and current runtime limitations. Pass `-p akh-local` for this example when checking status or shutting down.
+
+### Verify the Images
 
 Verify both images with networking disabled and override their startup commands for these checks.
 
