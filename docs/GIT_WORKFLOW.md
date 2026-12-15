@@ -1,5 +1,15 @@
 # Git Workflow
 
+## Session lifecycle and handoff
+
+At the start of a task, record the repository, branch, working-tree state, and baseline commit (`git rev-parse HEAD`). Keep the task scope and relevant findings in the task notes or Pull Request description so another session can resume without repeating unrelated discovery.
+
+When resuming, compare the current commit and working tree with that baseline. Recheck only findings affected by changed files, configuration, dependencies, environment, or external information that may have changed. Treat uncommitted changes as part of the comparison; do not assume a prior result covers them. Preserve security boundaries and approval requirements throughout the handoff.
+
+For an audit handoff, record its scope, baseline, confirmed findings with file references, unresolved questions, and recommended next actions. Reuse findings while their evidence remains applicable; refresh affected findings when the baseline or relevant inputs have changed.
+
+For verification handoffs, follow the reuse and invalidation criteria in the [project-verification skill](../.agents/skills/project-verification/SKILL.md). Required CI checks and human review remain required regardless of prior local results.
+
 This lightweight GitHub Flow supports a solo developer working with Codex. `main` is the stable integration branch.
 
 ## Branches and changes

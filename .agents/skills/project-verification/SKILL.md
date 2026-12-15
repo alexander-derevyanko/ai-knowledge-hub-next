@@ -25,8 +25,6 @@ Select checks based on the affected behavior:
 
 Do not run builds by default. Run them when changes introduce build-specific risks, full verification is requested, or preparing a release.
 
-Reuse successful verification results when no relevant changes have been made since the checks were executed.
-
 Run relevant checks for both applications when changes affect their integration.
 
 Run all listed commands for the affected applications when full application verification is requested. Do not present targeted verification as full application verification.
@@ -36,6 +34,14 @@ For frontend UI changes, identify relevant manual regression scenarios.
 Do not run unrelated application checks for documentation-only changes.
 
 Formatting checks are outside the default verification workflow. Run them when explicitly requested.
+
+## Reuse and Invalidation
+
+Record reusable results with the baseline commit, relevant working-tree changes, exact command and scope, outcome, and material assumptions about environment, dependency installation, and configuration. Include the time of the check when external services, tool versions, or other time-sensitive inputs matter.
+
+Reuse a successful result only when its scope matches and the inputs it exercised remain applicable. Compare the current commit and relevant uncommitted changes with the recorded state. Invalidate and rerun only affected checks when relevant source or tests, dependencies or lockfiles, environment, configuration, toolchain, or required external findings have changed or become stale. A clean diff or matching commit alone does not establish validity if those assumptions differ.
+
+Prior local results never replace required CI checks or human review. Do not reuse failed results as evidence of success; preserve diagnostics and rerun after relevant corrections.
 
 ## Frontend Commands
 
