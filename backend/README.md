@@ -192,7 +192,7 @@ UPLOADS_DIR=./storage/uploads
 
 Use your own local credentials. Percent-encode the username and password when placing them in `DATABASE_URL`. Use a URL-safe database name such as `ai_knowledge_hub` for compatibility with the PostgreSQL driver and Prisma CLI. If you change an infrastructure host port, update its URL as well.
 
-The backend and Prisma configuration load the repository-level environment configuration during local development.
+Run the host backend and Prisma commands from `backend/`. NestJS `ConfigModule` and Prisma CLI's dotenv configuration each load `../.env.docker` relative to the process working directory. Existing process environment variables take precedence over values from that file. The Compose backend receives its internal connection settings at runtime, and the manual migration image receives its database URL explicitly.
 
 The `.env.docker` file must not be committed.
 
@@ -268,7 +268,7 @@ docker build -t akh-backend:runtime backend
 docker build --target migration -t akh-backend:migration backend
 ```
 
-The runtime image uses Node.js 24.21.0 and runs `node dist/main.js` as the `node` user. Supply `DATABASE_URL` and `REDIS_URL` at runtime. Mount persistent upload storage at `/app/storage/uploads` with write permissions for `node`.
+The runtime image uses Node.js 24.21.0 and runs `node dist/main.js` as the `node` user. Supply `DATABASE_URL` and `REDIS_URL` at runtime. Compose mounts the project-scoped `uploads_data` volume at `/app/storage/uploads`. The image creates that directory with `node:node` ownership for Docker's default initialization of an empty volume. Existing populated volumes retain their permissions. When restoring data or using a custom mount, ensure the runtime `node` user can traverse the directories, read uploaded files, and write to the storage tree.
 
 The migration image contains the Prisma CLI and migrations and uses `npm run prisma:migrate:deploy` as its default command. When starting the migration container, explicitly supply `DATABASE_URL` pointing to the target database.
 
@@ -506,7 +506,7 @@ The backend uses compensating cleanup during document creation and a database-fi
 
 Failed physical cleanup is logged. Automatic retries and orphaned file reconciliation are not implemented yet.
 
-Database and file storage backups must be coordinated.
+Pause document writes when taking a coordinated PostgreSQL backup and upload tree backup. Restore the matching database and file backups together, preserving the relative storage keys, then verify that authenticated downloads succeed.
 
 Planned storage improvements are tracked in the [Technical Backlog](../docs/BACKLOG.md).
 
