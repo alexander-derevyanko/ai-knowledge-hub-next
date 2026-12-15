@@ -1,8 +1,11 @@
-FROM node:24.21.0-bookworm-slim AS base
+FROM node:24.24.0-bookworm-slim AS base
 WORKDIR /app
 
 # Bookworm supplies glibc. Prisma's migration engine also needs OpenSSL, zlib, and libgcc.
 RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        bsdutils libc-bin libc6 libblkid1 libmount1 libpam-modules libpam-modules-bin \
+        libpam-runtime libpam0g libsmartcols1 libuuid1 libzstd1 mount util-linux util-linux-extra \
     && apt-get install -y --no-install-recommends ca-certificates libgcc-s1 openssl zlib1g \
     && rm -rf /var/lib/apt/lists/*
 

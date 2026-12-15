@@ -31,6 +31,10 @@ services:
       retries: 5
 
   frontend:
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     build:
       context: .
       target: runtime
@@ -49,6 +53,10 @@ services:
       start_period: 20s
 
   migrate:
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     build:
       context: backend
       target: migration
@@ -60,6 +68,10 @@ services:
         condition: service_healthy
 
   backend:
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     build:
       context: backend
       target: runtime

@@ -268,7 +268,7 @@ docker build -t akh-backend:runtime backend
 docker build --target migration -t akh-backend:migration backend
 ```
 
-The runtime image uses Node.js 24.21.0 and runs `node dist/main.js` as the `node` user. Supply `DATABASE_URL` and `REDIS_URL` at runtime. Compose mounts the project-scoped `uploads_data` volume at `/app/storage/uploads`. The image creates that directory with `node:node` ownership for Docker's default initialization of an empty volume. Existing populated volumes retain their permissions. When restoring data or using a custom mount, ensure the runtime `node` user can traverse the directories, read uploaded files, and write to the storage tree.
+The runtime image uses Node.js 24.24.0 and applies the available targeted Debian security updates during the build. It runs `node dist/main.js` as the `node` user. Supply `DATABASE_URL` and `REDIS_URL` at runtime. Compose drops all Linux capabilities and prevents privilege escalation for the frontend, backend, and migration services. Compose mounts the project-scoped `uploads_data` volume at `/app/storage/uploads`. The image creates that directory with `node:node` ownership for Docker's default initialization of an empty volume. Existing populated volumes retain their permissions. When restoring data or using a custom mount, ensure the runtime `node` user can traverse the directories, read uploaded files, and write to the storage tree. The isolated full-stack verification used HTTP clients to check auth, BFF requests, document operations, persistence across application-container recreation, and host-based development; it did not perform interactive browser E2E testing.
 
 The migration image contains the Prisma CLI and migrations and uses `npm run prisma:migrate:deploy` as its default command. When starting the migration container, explicitly supply `DATABASE_URL` pointing to the target database.
 
@@ -305,7 +305,7 @@ Verify both images with networking disabled and override their startup commands 
 
 ```bash
 docker run --rm --network none akh-backend:runtime sh -ec '
-  test "$(node --version)" = v24.21.0
+  test "$(node --version)" = v24.24.0
   test "$(id -u)" -ne 0
   test "$NODE_ENV" = production
   test -f dist/main.js
