@@ -183,20 +183,26 @@ The backend `npm run format:check` command uses the Prettier glob `src/**/*.ts`,
 ## 8. Backend Dependency Security Remediation
 
 - **Priority:** High
-- **Status:** Planned
-- **Target:** Before Engineering Foundation Block C is complete
+- **Status:** Resolved
 
-Address the C.2 audit findings in a separate dependency remediation PR.
+### Application dependency fixes
 
-- **`cross-spawn` 7.0.6.** Both images contain the same critical Windows advisory and two high Windows advisories via `argon2 → cross-env`. The migration image also reaches the package via `prisma → @prisma/dev → foreground-child`. The affected Windows code paths are outside the Linux images. The application uses Argon2's native hash and verify functions. Update the transitive version to `7.1.1`, which fits both parent ranges. [Critical GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [High GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), [High GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
-- **`effect` 3.20.0.** The migration image includes it through `prisma → @prisma/config`. Prisma uses Effect to validate configuration. The C.2 review found no use of the affected `Schema.TemplateLiteral` path in the installed Prisma configuration schemas. Evaluate `3.22.1` and verify compatibility with the installed Prisma version, which pins `3.20.0`. [High GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
-- **`minimatch` 11.0.5.** The migration image includes it through `@nestjs/cli`. Nest uses it for build-time file matching. The migration command does not invoke the Nest CLI, and the C.2 review found no application path that passes request-controlled patterns to it. Update to a compatible Nest CLI release that resolves `minimatch` to `11.0.8` or later, such as `@nestjs/cli` `12.0.14` with `minimatch` `11.0.9`. [High GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), [Moderate GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), [Moderate GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75)
+- The lockfile resolves `cross-spawn` to `7.1.2` through `argon2 → cross-env` in both images and through `prisma → @prisma/dev → foreground-child` in the migration image. Both parents accept `^7.0.6`. The update clears all three Windows advisories and includes the Windows batch-file regression fix. [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f), [7.1.2 release](https://github.com/moxystudio/node-cross-spawn/releases/tag/v7.1.2)
+- The manifest pins `@nestjs/cli` to `12.0.14`. The override scoped to `@nestjs/cli@12.0.14` resolves `minimatch` to `11.0.10` because the CLI pins `11.0.9`, which has a cache-poisoning advisory. Remove the override when upgrading to a compatible CLI release that natively resolves `11.0.10` or a later patched version. [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), [GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75), [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)
+- The override scoped to `@prisma/config@7.10.1` resolves `effect` to `3.22.1` because the published configuration package pins `3.20.0`. Remove the override when upgrading to a compatible stable Prisma 7 release whose configuration package resolves `3.22.1` or a later patched version. After removing either override, verify the installed dependency tree and rerun the affected application and image checks. [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw), [Prisma #31125](https://github.com/prisma/orm/issues/31125)
 
-### Verification requirements
+### Verification
 
-- [ ] Confirm the resolved versions and dependency paths in both images, then rerun the runtime and migration audits. Record any remaining advisories and their exposure in the PR.
-- [ ] Run backend lint, typecheck, unit tests, HTTP integration tests, and build using the project-verification skill.
-- [ ] Rebuild both images and rerun the documented offline smoke checks, including Argon2 hash and verify and the Prisma CLI version. Verify that the migration target can load the Prisma configuration and deploy against a disposable PostgreSQL database.
+- A clean `npm ci` passed. Full, production, and `--omit=dev --omit=optional` lockfile audits each reported zero vulnerabilities. The rebuilt Linux ARM64 images also reported zero in lockfile audits and in separate npm registry advisory queries using their installed application inventories. The runtime inventory contains 148 distinct package/version pairs and omits Nest CLI, Prisma CLI, TypeScript, and Effect. The migration inventory contains 454 distinct pairs and includes both scoped overrides.
+- Backend lint, typecheck, all 76 unit tests, all 48 HTTP integration tests, and the production build passed. Prisma `7.10.1` loaded its configuration, validated the schema, and generated the client.
+- Both rebuilt images passed the offline checks as UID 1000, including the native Argon2 `0.45.2` hash and verify round trip, runtime upload-directory writes, and the migration image's Prisma CLI and schema validation. Both existing migrations applied to disposable PostgreSQL and Prisma reported the schema up to date. The isolated Compose smoke passed backend health, frontend login page, registration, login, authenticated document listing, upload, download, deletion, logout, and session revocation.
+
+### Image-level findings and C.7 follow-up
+
+- Both images include npm `11.19.0` with 50 advisories in its bundled dependencies, including two for `minimatch` `10.2.5` and 20 for `tar` `7.5.19`. The runtime starts directly with Node. The migration command uses npm to launch the installed Prisma CLI and does not install packages or extract uploads. Package installation during image builds does use npm's archive tooling. [Minimatch glob advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249), [Minimatch escaping advisory](https://github.com/advisories/GHSA-c859-jr93-m5j4), [Representative tar advisory](https://github.com/advisories/GHSA-ph3c-p786-j4rp)
+- Both images have the same 91 Debian binary package versions. Comparing installed source versions with the Debian Bookworm Security Tracker identified 141 open or below-fix CVE/source-package pairs, including 25 with a published fixed version above the installed version. Four of those 25 affect glibc (`2.36-9+deb12u14`, fixed in `2.36-9+deb12u15`). These are version matches. [Debian Security Tracker](https://security-tracker.debian.org/tracker/)
+
+Track the remaining npm-bundled dependency and Debian OS security findings under [C.7 — Container Security & Full-stack Verification](ROADMAP.md#c-full-stack-dockerization--in-progress). Review available Node.js, npm, and Debian security updates, then rescan both backend runtime and migration images.
 
 ## 9. Frontend Dependency Security Remediation
 
