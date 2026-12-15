@@ -1,0 +1,25 @@
+# Allow only the files used by the image build.
+**
+!package.json
+!package-lock.json
+!nest-cli.json
+!tsconfig.json
+!tsconfig.build.json
+!prisma7.config.ts
+!prisma/
+!src/
+
+prisma/seed.ts
+src/generated/
+**/*.spec.ts
+**/node_modules
+**/dist
+storage/
+**/coverage
+**/*.log
+**/*.tsbuildinfo
+**/.env*
+**/*.env
+**/.npmrc
+**/*.pem
+**/*.key

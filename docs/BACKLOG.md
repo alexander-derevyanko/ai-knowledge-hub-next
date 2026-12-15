@@ -180,6 +180,24 @@ The backend `npm run format:check` command uses the Prettier glob `src/**/*.ts`,
 
 - [ ] Exclude generated Prisma Client files from format checking without modifying generated files, weakening checks for authored source, or changing default AI verification.
 
+## 8. Backend Dependency Security Remediation
+
+- **Priority:** High
+- **Status:** Planned
+- **Target:** Before Engineering Foundation Block C is complete
+
+Address the C.2 audit findings in a separate dependency remediation PR.
+
+- **`cross-spawn` 7.0.6.** Both images contain the same critical Windows advisory and two high Windows advisories via `argon2 → cross-env`. The migration image also reaches the package via `prisma → @prisma/dev → foreground-child`. The affected Windows code paths are outside the Linux images. The application uses Argon2's native hash and verify functions. Update the transitive version to `7.1.1`, which fits both parent ranges. [Critical GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [High GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), [High GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
+- **`effect` 3.20.0.** The migration image includes it through `prisma → @prisma/config`. Prisma uses Effect to validate configuration. The C.2 review found no use of the affected `Schema.TemplateLiteral` path in the installed Prisma configuration schemas. Evaluate `3.22.1` and verify compatibility with the installed Prisma version, which pins `3.20.0`. [High GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
+- **`minimatch` 11.0.5.** The migration image includes it through `@nestjs/cli`. Nest uses it for build-time file matching. The migration command does not invoke the Nest CLI, and the C.2 review found no application path that passes request-controlled patterns to it. Update to a compatible Nest CLI release that resolves `minimatch` to `11.0.8` or later, such as `@nestjs/cli` `12.0.14` with `minimatch` `11.0.9`. [High GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), [Moderate GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), [Moderate GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75)
+
+### Verification requirements
+
+- [ ] Confirm the resolved versions and dependency paths in both images, then rerun the runtime and migration audits. Record any remaining advisories and their exposure in the PR.
+- [ ] Run backend lint, typecheck, unit tests, HTTP integration tests, and build using the project-verification skill.
+- [ ] Rebuild both images and rerun the documented offline smoke checks, including Argon2 hash and verify and the Prisma CLI version. Verify that the migration target can load the Prisma configuration and deploy against a disposable PostgreSQL database.
+
 ## Backlog Maintenance
 
 Backlog items should be reviewed at the end of each development milestone.
