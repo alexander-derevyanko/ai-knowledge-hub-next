@@ -282,11 +282,23 @@ For additional configuration and database management instructions, see the [Back
 
 ## Run the Full Stack in Docker Compose
 
-Copy `.env.docker.example` to `.env.docker` if needed and configure the PostgreSQL credentials. Apply the existing database migrations before using database-backed features. Follow the host-based database initialization above or [run the migration image manually](backend/README.md#initialize-a-compose-database). If you switch from host-based infrastructure to full-stack mode, bring down the development services with the same project name before starting the base configuration. Compose reuses that project's PostgreSQL and Redis volumes.
+Copy `.env.docker.example` to `.env.docker` if needed and configure the PostgreSQL credentials. If you switch from host-based infrastructure to full-stack mode, bring down the development services with the same project name before starting the base configuration. Compose reuses that project's PostgreSQL and Redis volumes.
+
+For initial startup and every subsequent deployment, run this sequence from the repository root. It stops both applications before migration, keeps the data services and volumes, and stops on the first failure:
 
 ```bash
-docker compose --env-file .env.docker -f docker-compose.yml up -d --build
-docker compose --env-file .env.docker -f docker-compose.yml ps
+docker compose --env-file .env.docker -f docker-compose.yml stop frontend backend && \
+docker compose --env-file .env.docker -f docker-compose.yml build migrate backend frontend && \
+docker compose --env-file .env.docker -f docker-compose.yml up -d --wait postgres redis && \
+docker compose --env-file .env.docker -f docker-compose.yml run --rm --no-deps migrate && \
+docker compose --env-file .env.docker -f docker-compose.yml up -d --no-deps --wait backend && \
+docker compose --env-file .env.docker -f docker-compose.yml up -d --no-deps --wait frontend
+```
+
+Check service status with:
+
+```bash
+docker compose --env-file .env.docker -f docker-compose.yml ps -a
 ```
 
 | Service    | Address from the Compose network | Published address           |
@@ -296,7 +308,7 @@ docker compose --env-file .env.docker -f docker-compose.yml ps
 | PostgreSQL | `postgres:5432`                  | Internal only               |
 | Redis      | `redis://redis:6379`             | Internal only               |
 
-Open http://localhost:3000 or set `FRONTEND_PORT` to use a different loopback port. Exported shell variables take precedence over values in `--env-file` for Compose interpolation. Compose requires nonempty `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. The backend uses these values to construct its internal database URL and percent-encodes the credentials and database name. The backend connects to the internal Redis URL. The Next.js server receives the internal `BACKEND_API_URL` at runtime, and browsers use same-origin BFF routes.
+Open http://localhost:3000 or set `FRONTEND_PORT` to use a different loopback port. Exported shell variables take precedence over values in `--env-file` for Compose interpolation. Compose requires nonempty `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. The migration and backend containers use these values to construct their internal database URL and percent-encode the credentials and database name. The backend connects to the internal Redis URL. The Next.js server receives the internal `BACKEND_API_URL` at runtime, and browsers use same-origin BFF routes.
 
 For host development, NestJS uses `DATABASE_URL`, `REDIS_URL`, and `UPLOADS_DIR`. Prisma CLI uses `DATABASE_URL`. Both load `.env.docker` and preserve values already set in the process environment. The host frontend uses the server-only `BACKEND_API_URL` from its process environment or Next.js environment files such as `.env.local`.
 
@@ -314,7 +326,9 @@ Before replacing a backend container that still holds uploads in its writable la
 docker compose --env-file .env.docker -f docker-compose.yml down
 ```
 
-Backend startup waits for PostgreSQL and Redis health checks. Application readiness and the migration startup workflow follow in C.6. Both app images run in production mode. Session cookies retain `Secure`, so authentication over local HTTP depends on the client's loopback cookie behavior.
+The deployment sequence waits for healthy PostgreSQL and Redis, runs a fresh one-off migration container, then starts the backend and frontend in order. Both app containers have HTTP health checks. `GET /api/health` is liveness and `GET /api/health/ready` checks PostgreSQL and Redis. A failing readiness check returns 503; Compose reports unhealthy containers but does not automatically restart them. Both app images run in production mode. Session cookies retain `Secure`, so authentication over local HTTP depends on the client's loopback cookie behavior.
+
+The migration command displays its output directly and runs even if an older migration container completed successfully. If it fails, both applications remain stopped. Correct the cause and rerun the entire sequence. A failed migration may require manual Prisma recovery; do not reset or delete volumes to bypass it. Back up persistent data before deployments. See the [backend instructions](backend/README.md#initialize-a-compose-database) for details. Running `up` directly does not stop already-running applications before migration.
 
 ## Run the Frontend in Docker
 

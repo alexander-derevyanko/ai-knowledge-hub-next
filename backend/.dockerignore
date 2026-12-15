@@ -6,6 +6,7 @@
 !tsconfig.json
 !tsconfig.build.json
 !prisma7.config.ts
+!docker-entrypoint.sh
 !prisma/
 !src/
 

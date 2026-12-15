@@ -25,6 +25,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --omit=optional
 FROM build-dependencies AS migration
 COPY prisma7.config.ts ./
 COPY prisma/ ./prisma/
+COPY docker-entrypoint.sh ./docker-entrypoint.sh
 USER node
 CMD ["npm", "run", "prisma:migrate:deploy"]
 
@@ -34,6 +35,7 @@ ENV NODE_ENV=production \
 
 RUN install -d -o node -g node "$UPLOADS_DIR"
 COPY package.json ./
+COPY docker-entrypoint.sh ./docker-entrypoint.sh
 COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 

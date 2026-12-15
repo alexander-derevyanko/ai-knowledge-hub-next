@@ -192,7 +192,7 @@ UPLOADS_DIR=./storage/uploads
 
 Use your own local credentials. Percent-encode the username and password when placing them in `DATABASE_URL`. Use a URL-safe database name such as `ai_knowledge_hub` for compatibility with the PostgreSQL driver and Prisma CLI. If you change an infrastructure host port, update its URL as well.
 
-Run the host backend and Prisma commands from `backend/`. NestJS `ConfigModule` and Prisma CLI's dotenv configuration each load `../.env.docker` relative to the process working directory. Existing process environment variables take precedence over values from that file. The Compose backend receives its internal connection settings at runtime, and the manual migration image receives its database URL explicitly.
+Run the host backend and Prisma commands from `backend/`. NestJS `ConfigModule` and Prisma CLI's dotenv configuration each load `../.env.docker` relative to the process working directory. Existing process environment variables take precedence over values from that file. The Compose backend and migration service construct their internal database URL at runtime. Host commands continue to use the host URL.
 
 The `.env.docker` file must not be committed.
 
@@ -274,32 +274,30 @@ The migration image contains the Prisma CLI and migrations and uses `npm run pri
 
 ### Initialize a Compose Database
 
-Run from the repository root. Use the same Compose project name when starting PostgreSQL and the full stack. This example uses `-p akh-local`.
+From the repository root, use the following sequence for initial startup and every deployment. It uses a consistent project name, stops both applications before migration, and preserves the data services and volumes:
 
 ```bash
-docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --wait postgres
-docker build --target migration -t akh-backend:migration backend
+docker compose -p akh-local --env-file .env.docker -f docker-compose.yml stop frontend backend && \
+docker compose -p akh-local --env-file .env.docker -f docker-compose.yml build migrate backend frontend && \
+docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --wait postgres redis && \
+docker compose -p akh-local --env-file .env.docker -f docker-compose.yml run --rm --no-deps migrate && \
+docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --no-deps --wait backend && \
+docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --no-deps --wait frontend
 ```
 
-In Bash or Zsh, enter the database URL at the hidden prompt below. Use the configured database name and percent-encoded PostgreSQL credentials with the internal address `postgres:5432` and the `?schema=public` query.
+Check the services with:
 
 ```bash
-(
-  printf 'Database URL (input hidden): '
-  read -rs DATABASE_URL
-  printf '\n'
-  export DATABASE_URL
-  docker run --rm --network akh-local_default --env DATABASE_URL akh-backend:migration
-)
+docker compose -p akh-local --env-file .env.docker -f docker-compose.yml ps -a
 ```
 
-After migrations succeed, start the full stack with the same project name:
+The one-off migration container runs `prisma migrate deploy` every time, independently of any previously completed migration container. It applies pending migrations and succeeds when there are none. The backend starts only after migration succeeds and both data services are healthy; the frontend starts after backend readiness succeeds. Migrations do not seed data. Back up persistent data before deployments. Running `up` directly does not stop already-running applications before migration.
 
-```bash
-docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --build
-```
+If migration fails, its output appears in the terminal and both applications remain stopped. Correct the cause and rerun the entire sequence. A failed migration may need Prisma's migration recovery procedure before it can be retried. Do not reset the database or remove volumes to bypass a failure.
 
-The backend listens at `http://backend:3001/api` on the Compose network and connects to `postgres:5432` and `redis:6379`. `GET /api/health` returns service status and does not test database or Redis readiness. The [full-stack instructions](../README.md#run-the-full-stack-in-docker-compose) cover shutdown and current runtime limitations. Pass `-p akh-local` for this example when checking status or shutting down.
+`GET /api/health` is the existing liveness endpoint. `GET /api/health/ready` returns 200 when PostgreSQL and Redis respond and 503 otherwise. Readiness requests time out after two seconds and share outstanding dependency checks; if an underlying operation never settles, readiness remains unavailable until that operation settles or the backend is restarted. Container health checks use these HTTP endpoints; an unhealthy status does not itself restart a container. Once a dependency recovers, readiness can recover without restarting the frontend.
+
+For host-based development, start PostgreSQL and Redis using the development override and continue to run Prisma and the backend on the host as described above. The host URLs and migration commands are unchanged. The [full-stack instructions](../README.md#run-the-full-stack-in-docker-compose) cover shutdown and persistent volumes.
 
 ### Verify the Images
 

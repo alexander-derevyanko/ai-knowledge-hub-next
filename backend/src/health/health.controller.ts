@@ -10,4 +10,9 @@ export class HealthController {
   check(): { status: string; service: string } {
     return this.healthService.check();
   }
+
+  @Get('ready')
+  ready(): Promise<{ status: string }> {
+    return this.healthService.ready();
+  }
 }
