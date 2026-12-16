@@ -42,7 +42,7 @@ This intermediate milestone establishes the engineering practices, development t
 
 It takes place after Week 5 and before Week 6.
 
-Engineering Foundation is in progress. Blocks A and B are completed. Block C is in progress.
+Engineering Foundation is in progress. Blocks A, B, and C are completed.
 
 ### A. AI-Assisted Development Setup — Completed
 
@@ -71,7 +71,7 @@ Engineering Foundation is in progress. Blocks A and B are completed. Block C is 
 
 Existing release management practices remain in place.
 
-### C. Full-stack Dockerization — In Progress
+### C. Full-stack Dockerization — Completed
 
 - [x] C.1 — Audit the current Dockerization setup and plan the rollout.
 - [x] C.2 — Dockerize the backend with separate runtime and migration targets.

@@ -28,7 +28,7 @@ See the [Roadmap](docs/ROADMAP.md) for upcoming capabilities.
 
 | Technology        | Version |
 | ----------------- | ------- |
-| Next.js           | 16.4.0  |
+| Next.js           | 16.5.2  |
 | React / React DOM | 19.3.0  |
 | TypeScript        | ^5      |
 | React Hook Form   | ^7.90.0 |
@@ -362,7 +362,7 @@ BACKEND_API_URL=http://localhost:3001/api HOSTNAME=127.0.0.1 PORT=3000 \
   node .next/standalone/server.js
 ```
 
-In Next.js 16.4.0, `npm run start` can still serve the full local build and emits a warning about standalone output. Use the standalone command above for production previews. The Docker image already includes the static assets and starts the standalone server.
+Use the standalone command above for production previews. The Docker image already includes the static assets and starts the standalone server.
 
 ## Development Commands
 
