@@ -1,6 +1,6 @@
 ---
 name: project-verification
-description: Verify changes in AI Knowledge Hub using existing frontend and backend lint, typecheck, test, and build commands. Use when validating code changes, investigating verification failures, or performing pre-commit checks.
+description: 'Choose, run, troubleshoot, and report scoped AI Knowledge Hub application checks: frontend and backend lint, typecheck, build, backend unit and HTTP integration tests, and verification result reuse. Use for application verification, not documentation-only formatting checks.'
 ---
 
 # Project Verification
@@ -33,7 +33,7 @@ For frontend UI changes, identify relevant manual regression scenarios.
 
 Do not run unrelated application checks for documentation-only changes.
 
-Formatting checks are outside the default verification workflow. Run them when explicitly requested.
+For documentation-only changes, follow the scoped formatting and diff checks required before pushing by the root instructions and Git workflow. Run other formatting checks when explicitly requested.
 
 ## Reuse and Invalidation
 

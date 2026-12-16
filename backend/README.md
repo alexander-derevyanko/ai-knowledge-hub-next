@@ -268,28 +268,15 @@ docker build -t akh-backend:runtime backend
 docker build --target migration -t akh-backend:migration backend
 ```
 
-The runtime image uses Node.js 24.24.0 and applies the available targeted Debian security updates during the build. It runs `node dist/main.js` as the `node` user. Supply `DATABASE_URL` and `REDIS_URL` at runtime. Compose drops all Linux capabilities and prevents privilege escalation for the frontend, backend, and migration services. Compose mounts the project-scoped `uploads_data` volume at `/app/storage/uploads`. The image creates that directory with `node:node` ownership for Docker's default initialization of an empty volume. Existing populated volumes retain their permissions. When restoring data or using a custom mount, ensure the runtime `node` user can traverse the directories, read uploaded files, and write to the storage tree. The isolated full-stack verification used HTTP clients to check auth, BFF requests, document operations, persistence across application-container recreation, and host-based development; it did not perform interactive browser E2E testing.
+The runtime image uses Node.js 24.24.0 and applies the available targeted Debian security updates during the build. It runs `node dist/main.js` as the `node` user. Supply `DATABASE_URL` and `REDIS_URL` at runtime. Compose drops all Linux capabilities and prevents privilege escalation for the frontend, backend, and migration services. Compose mounts the project-scoped `uploads_data` volume at `/app/storage/uploads`. The image creates that directory with `node:node` ownership for Docker's default initialization of an empty volume. Existing populated volumes retain their permissions. When restoring data or using a custom mount, ensure the runtime `node` user can traverse the directories, read uploaded files, and write to the storage tree.
+
+Previous isolated full-stack verification used HTTP clients for authentication, BFF requests, document operations, persistence across application-container recreation, and host-based development. Interactive browser E2E coverage remains outstanding.
 
 The migration image contains the Prisma CLI and migrations and uses `npm run prisma:migrate:deploy` as its default command. When starting the migration container, explicitly supply `DATABASE_URL` pointing to the target database.
 
 ### Initialize a Compose Database
 
-From the repository root, use the following sequence for initial startup and every deployment. It uses a consistent project name, stops both applications before migration, and preserves the data services and volumes:
-
-```bash
-docker compose -p akh-local --env-file .env.docker -f docker-compose.yml stop frontend backend && \
-docker compose -p akh-local --env-file .env.docker -f docker-compose.yml build migrate backend frontend && \
-docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --wait postgres redis && \
-docker compose -p akh-local --env-file .env.docker -f docker-compose.yml run --rm --no-deps migrate && \
-docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --no-deps --wait backend && \
-docker compose -p akh-local --env-file .env.docker -f docker-compose.yml up -d --no-deps --wait frontend
-```
-
-Check the services with:
-
-```bash
-docker compose -p akh-local --env-file .env.docker -f docker-compose.yml ps -a
-```
+Before external deployment, resolve the remaining material security risks in [Issue #23](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/23) or obtain explicit repository owner acceptance. For an existing stack, reuse the Compose project name that owns its volumes. If you followed the previous backend README, use `-p akh-local` in every Compose command, including status and shutdown. Follow the [full-stack startup and deployment sequence](../README.md#run-the-full-stack-in-docker-compose) from the repository root, using the same project name throughout and for subsequent restarts.
 
 The one-off migration container runs `prisma migrate deploy` every time, independently of any previously completed migration container. It applies pending migrations and succeeds when there are none. The backend starts only after migration succeeds and both data services are healthy; the frontend starts after backend readiness succeeds. Migrations do not seed data. Back up persistent data before deployments. Running `up` directly does not stop already-running applications before migration.
 
@@ -434,6 +421,8 @@ npm run prisma:migrate:dev
 
 Apply existing migrations in deployment environments:
 
+Before external deployment, resolve the remaining material security risks in [Issue #23](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/23) or obtain explicit repository owner acceptance. For full-stack Compose deployments, follow the [full-stack sequence](../README.md#run-the-full-stack-in-docker-compose), including stopping both applications first.
+
 ```bash
 npm run prisma:migrate:deploy
 ```
@@ -523,15 +512,15 @@ The backend exposes a REST API under the `/api` prefix.
 
 ### Documents
 
-| Method | Endpoint                  | Description                           |
-| ------ | ------------------------- | ------------------------------------- |
-| GET    | `/api/documents/info`     | Retrieve protected module information |
-| GET    | `/api/documents`          | List and query documents              |
-| POST   | `/api/documents`          | Upload a document                     |
-| GET    | `/api/documents/:id`      | Retrieve document metadata            |
-| GET    | `/api/documents/:id/file` | Download a stored file                |
-| PATCH  | `/api/documents/:id`      | Update document metadata              |
-| DELETE | `/api/documents/:id`      | Delete a document and its stored file |
+| Method | Endpoint                  | Description                                                |
+| ------ | ------------------------- | ---------------------------------------------------------- |
+| GET    | `/api/documents/info`     | Retrieve protected module information                      |
+| GET    | `/api/documents`          | List and query documents                                   |
+| POST   | `/api/documents`          | Upload a document                                          |
+| GET    | `/api/documents/:id`      | Retrieve document metadata                                 |
+| GET    | `/api/documents/:id/file` | Download a stored file                                     |
+| PATCH  | `/api/documents/:id`      | Update document metadata                                   |
+| DELETE | `/api/documents/:id`      | Delete document metadata and attempt physical file cleanup |
 
 Document endpoints require authentication and organization-scoped authorization.
 

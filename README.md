@@ -285,6 +285,8 @@ External deployment is conditional on resolving or explicitly accepting the rema
 
 Copy `.env.docker.example` to `.env.docker` if needed and configure the PostgreSQL credentials. If you switch from host-based infrastructure to full-stack mode, bring down the development services with the same project name before starting the base configuration. Compose reuses that project's PostgreSQL and Redis volumes.
 
+For an existing stack, reuse the Compose project name that owns its volumes. If you followed the previous backend README, add `-p akh-local` after `docker compose` in every command below, including status and shutdown. If you used a different project name, use that name throughout.
+
 For initial startup and every subsequent deployment, run this sequence from the repository root. It stops both applications before migration, keeps the data services and volumes, and stops on the first failure:
 
 ```bash
@@ -369,16 +371,16 @@ Use the standalone command above for production previews. The Docker image alrea
 
 Run frontend commands from the repository root.
 
-| Command                | Purpose                          |
-| ---------------------- | -------------------------------- |
-| `npm run dev`          | Start the development server     |
-| `npm run build`        | Build the production application |
-| `npm run start`        | Run the Next.js production CLI   |
-| `npm run lint`         | Run ESLint                       |
-| `npm run lint:fix`     | Fix supported ESLint issues      |
-| `npm run typecheck`    | Run TypeScript type checking     |
-| `npm run format`       | Format project files             |
-| `npm run format:check` | Check project formatting         |
+| Command                | Purpose                                                                                 |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| `npm run dev`          | Start the development server                                                            |
+| `npm run build`        | Build the production application                                                        |
+| `npm run start`        | Run the Next.js production CLI; use the standalone server above for production previews |
+| `npm run lint`         | Run ESLint                                                                              |
+| `npm run lint:fix`     | Fix supported ESLint issues                                                             |
+| `npm run typecheck`    | Run TypeScript type checking                                                            |
+| `npm run format`       | Format project files                                                                    |
+| `npm run format:check` | Check project formatting                                                                |
 
 Backend commands are documented in the [Backend README](backend/README.md).
 

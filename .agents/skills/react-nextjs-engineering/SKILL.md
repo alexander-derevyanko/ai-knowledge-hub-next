@@ -1,6 +1,6 @@
 ---
 name: react-nextjs-engineering
-description: Apply project-specific React and Next.js guidance when implementing or reviewing frontend behavior.
+description: Implement, refactor, debug, or review React and Next.js App Router behavior, including components, hooks, state, effects, rendering, hydration, async races, Server and Client Components, accessibility, BFF Route Handlers, and session forwarding. Use for frontend regression design and review. Skip for documentation-only or command-only verification.
 ---
 
 # React and Next.js Engineering
@@ -51,9 +51,8 @@ requirements for architectural or contract changes.
   or tenant data into mutable module-level state shared by server requests.
   Never introduce cross-request caching of authenticated or tenant data without
   an approved isolation and invalidation design.
-- Do not introduce Server Actions, new caching strategies, SWR, React Compiler,
-  or new dependencies without explicit approval. Follow current version-specific
-  documentation rather than assuming framework defaults.
+- Follow existing caching policies and the frontend instructions for approval
+  requirements. Consult current version-specific documentation for framework behavior.
 
 ## Rendering and performance
 

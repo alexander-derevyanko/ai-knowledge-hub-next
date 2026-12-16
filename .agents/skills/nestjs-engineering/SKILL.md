@@ -1,6 +1,6 @@
 ---
 name: nestjs-engineering
-description: Apply project-specific NestJS guidance when implementing, testing, or reviewing backend behavior.
+description: Implement, refactor, debug, or review NestJS backend behavior, including modules, controllers, providers, dependency injection, DTO validation, guards, sessions, authorization, tenant isolation, and health checks. Use when designing, implementing, or reviewing backend unit and HTTP integration tests. Skip for command-only verification.
 ---
 
 # NestJS Engineering
@@ -9,7 +9,8 @@ Follow the root and backend instructions first. Check installed NestJS versions
 and the relevant current official documentation before relying on framework
 behavior. Use the existing application patterns and approval boundaries; do
 not introduce a new authentication, persistence, observability, or testing
-stack. For test design or review, also read [testing guidance](references/testing.md).
+stack. When designing, implementing, or reviewing backend tests, read
+[testing guidance](references/testing.md). Running existing tests alone does not require this reference.
 
 ## Modules and providers
 
@@ -57,5 +58,4 @@ and provider as relevant. Check that module wiring uses the correct runtime toke
 optional input behaves as specified, and that error and status behavior matches
 the contract. For health or readiness work, consider dependency failures,
 timeouts, recovery, and resource lifecycle without assuming a mocked test
-establishes real infrastructure behavior. Use the testing reference when
-designing or reviewing tests, and project-verification for application checks.
+establishes real infrastructure behavior. Use project-verification for application checks.

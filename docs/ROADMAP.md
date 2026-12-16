@@ -114,9 +114,7 @@ It begins after the initial agent setup, Git workflow, CI, and baseline regressi
 
 ### Styling Architecture
 
-- Evaluate and introduce Tailwind CSS.
-- Introduce CSS Modules for component-scoped styling where appropriate.
-- Introduce SCSS where it provides clear maintainability benefits.
+- Evaluate Tailwind CSS for adoption. Introduce CSS Modules where appropriate and SCSS where it provides clear maintainability benefits, subject to approval of the redesign task and any dependency changes.
 - Establish clear responsibilities between styling technologies.
 - Introduce consistent font management.
 - Remove obsolete styling implementations during migration.

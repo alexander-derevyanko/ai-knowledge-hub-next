@@ -2,7 +2,7 @@
 
 ## NestJS and TypeScript
 
-- Use `nestjs-engineering` for NestJS implementation, testing, and review.
+- Use `nestjs-engineering` for NestJS implementation, debugging, review, and backend test design, implementation, or review. Use `project-verification` for application checks; command-only verification does not require the NestJS engineering skill.
 
 This application may use a newer NestJS version than the agent's training data.
 
