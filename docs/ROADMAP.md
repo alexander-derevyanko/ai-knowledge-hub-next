@@ -82,31 +82,17 @@ Existing release management practices remain in place.
 - [x] C.7 — Verify container security and full-stack operation while preserving the local development workflow.
 - [x] C.8 — Extend CI with container build and startup verification.
 
+### GitHub Issues Migration
+
+Active task management has moved to GitHub Issues as part of Engineering Foundation. [GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) are the source of truth for active tasks, priorities, and task-level completion. Engineering Foundation remains in progress.
+
 ### D. Regression Testing Foundation
 
-- Establish structured regression testing documentation.
-- Define critical user journeys and acceptance criteria.
-- Configure an isolated test environment.
-- Introduce a minimal automated smoke and regression test suite.
-- Evaluate Playwright for browser-based testing.
-- Introduce integration testing against real infrastructure.
-- Establish Codex-assisted regression verification workflows.
-- Integrate automated checks into CI incrementally.
+Establish repeatable regression verification and an isolated automated testing foundation, with coverage developing incrementally. See [Issue #19](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/19).
 
 ### E. Streaming Document Upload
 
-- Study Node.js streams and streaming multipart processing.
-- Replace in-memory file buffering with streaming file handling.
-- Extend the storage abstraction to support streaming writes.
-- Implement backpressure handling.
-- Validate file content and enforce size limits during upload.
-- Introduce upload progress tracking and cancellation.
-- Propagate cancellation across application layers.
-- Handle interrupted uploads and partial file cleanup.
-- Preserve database and storage consistency.
-- Extend automated test coverage.
-
-Detailed implementation tasks and acceptance criteria are maintained in the [Technical Backlog](BACKLOG.md).
+Study and implement streaming uploads with progress, cancellation, validation, and storage consistency. See [Issue #16](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/16).
 
 ## Parallel Track — Frontend Redesign and Design System
 
@@ -159,7 +145,7 @@ It begins after the initial agent setup, Git workflow, CI, and baseline regressi
 - Introduce asynchronous job processing.
 - Move document processing outside the upload request lifecycle.
 - Implement retries and failure handling.
-- Evaluate reliable file cleanup and reconciliation workflows.
+- Evaluate reliable file cleanup and reconciliation workflows ([Issue #18](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/18)).
 - Extend containerized infrastructure and automated testing to support background workers.
 
 ### Week 8 — Embeddings and Vector Search
@@ -214,7 +200,7 @@ It begins after the initial agent setup, Git workflow, CI, and baseline regressi
 
 The roadmap defines the intended direction of the project.
 
-Detailed technical debt and deferred engineering tasks are tracked in [BACKLOG.md](BACKLOG.md).
+Active tasks, priorities, and task-level completion are tracked in [GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues).
 
 Completed release functionality is recorded in [CHANGELOG.md](../CHANGELOG.md).
 

@@ -136,7 +136,6 @@ ai-knowledge-hub-next/
 │   ├── features/
 │   └── shared/
 ├── docs/
-│   ├── BACKLOG.md
 │   └── ROADMAP.md
 ├── public/
 ├── docker-compose.yml
@@ -282,6 +281,8 @@ For additional configuration and database management instructions, see the [Back
 
 ## Run the Full Stack in Docker Compose
 
+External deployment is conditional on resolving or explicitly accepting the remaining material security risks. Explicit acceptance of residual material risks requires repository owner approval. See [Issue #23](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/23).
+
 Copy `.env.docker.example` to `.env.docker` if needed and configure the PostgreSQL credentials. If you switch from host-based infrastructure to full-stack mode, bring down the development services with the same project name before starting the base configuration. Compose reuses that project's PostgreSQL and Redis volumes.
 
 For initial startup and every subsequent deployment, run this sequence from the repository root. It stops both applications before migration, keeps the data services and volumes, and stops on the first failure:
@@ -419,21 +420,21 @@ The container job builds the frontend, backend, and migration images, then start
 
 ## Documentation
 
-| Document                             | Description                                               |
-| ------------------------------------ | --------------------------------------------------------- |
-| [Backend README](backend/README.md)  | Backend architecture, configuration, API, and development |
-| [Changelog](CHANGELOG.md)            | Release history and notable changes                       |
-| [Git Workflow](docs/GIT_WORKFLOW.md) | Branching, Pull Requests, review, and worktrees           |
-| [Roadmap](docs/ROADMAP.md)           | Development milestones and planned capabilities           |
-| [Technical Backlog](docs/BACKLOG.md) | Deferred improvements and technical debt                  |
+| Document                                                                              | Description                                               |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [Backend README](backend/README.md)                                                   | Backend architecture, configuration, API, and development |
+| [Changelog](CHANGELOG.md)                                                             | Release history and notable changes                       |
+| [Git Workflow](docs/GIT_WORKFLOW.md)                                                  | Branching, Pull Requests, review, and worktrees           |
+| [Roadmap](docs/ROADMAP.md)                                                            | Development milestones and planned capabilities           |
+| [GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) | Active tasks, priorities, and status                      |
 
 ## Development Approach
 
 ### AI-Assisted Development
 
-Start with the root `AGENTS.md` navigation map and load only task-relevant context. The scoped `src/AGENTS.md` and `backend/AGENTS.md` files define application rules; `.agents/skills/project-verification/SKILL.md` defines scoped checks and when prior results remain valid. The Git workflow documents session handoffs and baseline comparison.
+Start with the approved task prompt and associated GitHub Issue when applicable, follow the root `AGENTS.md`, and load only task-relevant context. The scoped `src/AGENTS.md` and `backend/AGENTS.md` files define application rules; `.agents/skills/project-verification/SKILL.md` defines scoped checks and when prior results remain valid. The Git workflow documents session handoffs and baseline comparison.
 
-The [Git workflow](docs/GIT_WORKFLOW.md) describes task-focused branches, Pull Requests, human review, and worktree use for isolated parallel development.
+GitHub Issues are the source of truth for active tasks, priorities, and status. The [Git workflow](docs/GIT_WORKFLOW.md) describes task-focused branches, Pull Requests, human review, and worktree use for isolated parallel development.
 
 The project follows these principles:
 
