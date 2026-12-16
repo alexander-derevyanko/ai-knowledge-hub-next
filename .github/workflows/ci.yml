@@ -40,6 +40,54 @@ jobs:
         env:
           BACKEND_API_URL: http://127.0.0.1:3001/api
 
+  containers:
+    name: Containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: akh-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci-disposable
+      POSTGRES_DB: ci
+      FRONTEND_PORT: '3300'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build application images
+        timeout-minutes: 12
+        run: docker compose --env-file /dev/null -f docker-compose.yml build migrate backend frontend
+
+      - name: Start and verify services
+        timeout-minutes: 5
+        run: |
+          compose=(docker compose --env-file /dev/null -f docker-compose.yml)
+          timeout 240s "${compose[@]}" up -d --no-build --wait --wait-timeout 180 frontend
+
+          migration_id=$("${compose[@]}" ps -aq migrate)
+          test -n "$migration_id"
+          test "$(docker inspect --format '{{.State.Status}} {{.State.ExitCode}}' "$migration_id")" = 'exited 0'
+
+          for service in postgres redis backend frontend; do
+            container_id=$("${compose[@]}" ps -q "$service")
+            test -n "$container_id"
+            test "$(docker inspect --format '{{.State.Health.Status}}' "$container_id")" = healthy
+          done
+
+          curl --fail --show-error --silent --max-time 10 --output /dev/null http://127.0.0.1:3300/
+
+      - name: Container diagnostics
+        if: failure()
+        timeout-minutes: 1
+        run: |
+          docker compose --env-file /dev/null -f docker-compose.yml ps -a
+          docker compose --env-file /dev/null -f docker-compose.yml logs --no-color --timestamps
+
+      - name: Clean up container resources
+        if: always()
+        timeout-minutes: 1
+        run: docker compose --env-file /dev/null -f docker-compose.yml down --volumes --remove-orphans
+
   backend:
     name: Backend
     runs-on: ubuntu-24.04
