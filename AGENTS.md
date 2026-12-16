@@ -7,17 +7,14 @@ This repository contains two independently runnable applications:
 - Frontend: Next.js application at the repository root, with source code in `src/`.
 - Backend: NestJS REST API in `backend/`.
 
-Before working on frontend source code, read `src/AGENTS.md`.
-Before working on the backend, read `backend/AGENTS.md`.
-For cross-application changes, follow both.
+Read `src/AGENTS.md` for frontend implementation, debugging, review, testing, or verification, including root configuration that affects frontend behavior. Read `backend/AGENTS.md` for corresponding backend work. Follow both for cross-application changes.
 
 ## Project Context
 
 Start with the approved task prompt and its associated GitHub Issue, when applicable. Root `AGENTS.md` contains mandatory repository instructions. Load only context relevant to the task:
 
-- Read `src/AGENTS.md` and/or `backend/AGENTS.md` only for the affected applications, as required above.
-- Load relevant skills on demand, including the `project-verification` skill for application verification.
-- Use `typescript-code-quality` for TypeScript implementation, refactoring, and review.
+- Load task-relevant skills on demand.
+- Use `typescript-code-quality` for TypeScript implementation, refactoring, debugging, and review. Command-only verification and documentation-only work do not require application engineering skills.
 - Consult relevant README sections when architecture, configuration, or setup information is needed, and relevant [Git workflow](docs/GIT_WORKFLOW.md) sections when applicable.
 - [ROADMAP.md](docs/ROADMAP.md) is strategic planning context. Read it only for milestone planning, roadmap updates, or when explicitly required by the task.
 - Consult application manifests and lockfiles when dependencies or commands matter.
@@ -47,6 +44,7 @@ Verify assumptions against the current implementation when they affect the task.
 - Never bypass security controls to simplify implementation or make tests pass.
 - Do not read, expose, modify, or commit files containing secrets unless explicitly authorized. Prefer environment example files.
 - Do not access production systems or data without explicit authorization.
+- Before external deployment, resolve the remaining material security risks in [Issue #23](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/23) or obtain explicit repository owner acceptance.
 
 ## Change Boundaries
 
@@ -64,8 +62,10 @@ Do not overwrite or revert existing user changes.
 ## Verification
 
 - Inspect existing scripts and configuration before running checks.
-- Run relevant lint, typecheck, test, and build commands for the affected applications.
-- When performing application verification, use the `project-verification` skill.
+- Use `project-verification` for application checks. Run relevant checks for both applications when their integration is affected.
+- Run lint and typecheck for runtime changes, relevant unit tests for backend behavior changes, and relevant HTTP integration tests for backend HTTP, authentication, authorization, or API contract changes. Run builds for build-sensitive changes and release preparation.
+- When full application verification is requested, run every listed lint, typecheck, test, and build command for each affected application. Distinguish targeted checks from full verification.
+- For documentation-only changes, run scoped formatting and diff checks before pushing. Skip unrelated application checks.
 - Preserve meaningful failure diagnostics and command exit codes.
 - Do not weaken checks, suppress failures, or change test expectations merely to make verification pass.
 - Report which checks passed, failed, or were not run, including the reason.

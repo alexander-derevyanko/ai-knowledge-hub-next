@@ -1,6 +1,6 @@
 ---
 name: typescript-code-quality
-description: Apply practical TypeScript quality guidance when implementing, refactoring, or reviewing TypeScript code.
+description: Implement, refactor, debug, or review TypeScript code for clear contracts, type safety, runtime validation, type narrowing, async failure handling, maintainability, and proportionate abstractions. Pair with the relevant framework skill. Skip when only executing existing verification commands.
 ---
 
 # TypeScript Code Quality
@@ -62,11 +62,9 @@ to the repository's approval rules.
 
 ## Choose and review changes
 
-Apply KISS and YAGNI by solving the observed problem with the smallest clear
-design. Apply DRY to shared knowledge rather than forcing unrelated code into
-one shape. Use SOLID as a prompt to examine responsibilities and dependencies,
-not as a requirement for interfaces, extra layers, or a new architecture.
-Consider a simple local solution before generalizing for hypothetical callers.
+Solve the observed problem with the smallest clear design. Share code when it
+represents the same behavior. Add an interface or layer when current
+responsibilities or dependencies justify it.
 
 In review, trace normal and failure paths, boundary validation, type narrowing,
 async ordering, and effects on existing callers. Check that names and abstractions

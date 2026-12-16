@@ -2,13 +2,14 @@
 
 ## Next.js and React
 
-- Use `react-nextjs-engineering` for React and Next.js implementation and review.
+- Use `react-nextjs-engineering` for React and Next.js implementation, debugging, review, and regression test design or review. Command-only verification does not require this skill.
 - Follow the Next.js version-specific instructions in the root `AGENTS.md`.
 - Consult the relevant installed Next.js documentation before changing framework-specific behavior.
 - Use the App Router and preserve existing routing conventions.
 - Prefer Server Components by default. Use Client Components when interactivity, browser APIs, or client-side state require them.
 - Keep client boundaries as narrow as practical.
 - Do not expose server-only modules, configuration, or secrets to client-side code.
+- Follow existing caching policies. Obtain explicit approval before introducing Server Actions, a new caching strategy, SWR, React Compiler, or a new dependency. Cross-request caching of authenticated or tenant data requires an approved isolation and invalidation design.
 
 ## Application Structure
 
