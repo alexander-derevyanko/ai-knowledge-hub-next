@@ -2,6 +2,7 @@
 
 ## Next.js and React
 
+- Use `react-nextjs-engineering` for React and Next.js implementation and review.
 - Follow the Next.js version-specific instructions in the root `AGENTS.md`.
 - Consult the relevant installed Next.js documentation before changing framework-specific behavior.
 - Use the App Router and preserve existing routing conventions.
