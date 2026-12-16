@@ -12,10 +12,26 @@ For verification handoffs, follow the reuse and invalidation criteria in the [pr
 
 This lightweight GitHub Flow supports a solo developer working with Codex. `main` is the stable integration branch.
 
+## Issue-based task workflow
+
+[GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) are the source of truth for active task descriptions, priorities, and status. Use one focused task per branch, worktree, agent session, and Pull Request. Small ad hoc tasks may use an explicitly approved prompt without creating an unnecessary issue.
+
+Track status using native issue state, labels, and the linked Pull Request:
+
+- **Planned:** open issue.
+- **In Progress:** open issue with `in-progress`.
+- **In Review:** linked Pull Request ready for review.
+- **Blocked:** open issue with `blocked` and a documented reason.
+- **Completed:** closed issue after full completion.
+
+Remove transient status labels when work completes or their conditions no longer apply. Priority labels are `priority:high`, `priority:medium`, `priority:low`, and `priority:future`. Category labels include `enhancement`, `technical-debt`, `security`, `testing`, and `infrastructure`; `deployment-blocker` identifies work that must be resolved or explicitly accepted before external deployment. GitHub Projects and GitHub Milestones are not part of the current workflow.
+
+Use issue comments for useful task handoffs where appropriate and authorized. Never publish secrets, sensitive local environment information, or private data in public issues.
+
 ## Branches and changes
 
 - Start each task from an up-to-date `main` and use a short-lived, task-focused branch. Keep it focused and delete it after merging.
-- Use `feat/`, `fix/`, `refactor/`, `chore/`, or `docs/` prefixes. An optional `codex/` prefix can identify Codex-assisted work (for example, `codex/docs/git-workflow`).
+- Use issue-based branch names when applicable, for example `fix/17-spa-navigation`. Use `feat/`, `fix/`, `refactor/`, `chore/`, or `docs/` prefixes. An optional `codex/` prefix can identify Codex-assisted work (for example, `codex/docs/git-workflow`).
 - Keep feature branches synchronized with `main`. Fetch regularly and, when needed, rebase or merge the latest `main` into the branch before review and merge.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages. Use a Conventional Commit title for the Pull Request and resulting squash commit.
 
@@ -24,6 +40,7 @@ Before editing, agents must verify their working directory, repository root, cur
 ## Pull Requests and review
 
 - Open a Pull Request for every change, including small documentation changes. Describe its summary, verification, and risks or limitations.
+- Use `Closes #N` in the PR description only when the issue is fully implemented; GitHub automatically closes it when the linked PR merges into `main`. Use `Refs #N` for partial implementation and keep parent issues open until their complete scope is satisfied. For approved work without an issue, use `Related Issue: N/A`.
 - The active GitHub ruleset **Protect main** applies to the default branch. It requires Pull Requests and the **Frontend** and **Backend** GitHub Actions status checks, permits zero approving reviews for solo development, and allows squash merges only. The **Containers** job is an additional independent check; it is not a required status check. The ruleset also requires linear history and prohibits force pushes and branch deletion. There are no bypass actors, and branches do not have to be up to date with `main` before merging.
 - Every Pull Request must undergo manual human review before merging, including changes written or assisted by AI. In solo development, the repository owner reviews the diff, CI results, and reported local verification before squash merging. Required CI checks do not replace this review.
 - GitHub Actions runs independent frontend, backend, and container verification jobs for Pull Requests targeting `main` and pushes to `main`. The frontend and backend jobs install dependencies reproducibly with `npm ci`, then run frontend lint, typecheck, and production build, and backend lint, typecheck, unit tests, HTTP integration tests, and production build. Those tests mock PostgreSQL and Redis. The container job builds the application images and checks migration completion, service health, and frontend HTTP availability against an isolated Compose stack with live PostgreSQL and Redis; it attempts to remove its disposable resources afterward.

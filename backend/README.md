@@ -506,7 +506,7 @@ Failed physical cleanup is logged. Automatic retries and orphaned file reconcili
 
 Pause document writes when taking a coordinated PostgreSQL backup and upload tree backup. Restore the matching database and file backups together, preserving the relative storage keys, then verify that authenticated downloads succeed.
 
-Planned storage improvements are tracked in the [Technical Backlog](../docs/BACKLOG.md).
+Planned storage improvements include [streaming uploads](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/16), [reliable cleanup](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/18), and [object storage integration](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/20).
 
 ## API Overview
 
@@ -657,6 +657,6 @@ Run commands from `backend/`.
 - [Project README](../README.md) — application overview and full-stack setup.
 - [Changelog](../CHANGELOG.md) — project release history.
 - [Roadmap](../docs/ROADMAP.md) — development milestones.
-- [Technical Backlog](../docs/BACKLOG.md) — deferred improvements and technical debt.
+- [GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) — active tasks, priorities, and status.
 
 Backend releases are versioned together with the frontend as part of the AI Knowledge Hub application.
