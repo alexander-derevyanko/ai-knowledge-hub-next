@@ -17,6 +17,7 @@ Start with the approved task prompt and its associated GitHub Issue, when applic
 
 - Read `src/AGENTS.md` and/or `backend/AGENTS.md` only for the affected applications, as required above.
 - Load relevant skills on demand, including the `project-verification` skill for application verification.
+- Use `typescript-code-quality` for TypeScript implementation, refactoring, and review.
 - Consult relevant README sections when architecture, configuration, or setup information is needed, and relevant [Git workflow](docs/GIT_WORKFLOW.md) sections when applicable.
 - [ROADMAP.md](docs/ROADMAP.md) is strategic planning context. Read it only for milestone planning, roadmap updates, or when explicitly required by the task.
 - Consult application manifests and lockfiles when dependencies or commands matter.

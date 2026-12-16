@@ -2,6 +2,8 @@
 
 ## NestJS and TypeScript
 
+- Use `nestjs-engineering` for NestJS implementation, testing, and review.
+
 This application may use a newer NestJS version than the agent's training data.
 
 Consult the installed package versions and relevant official documentation when changing framework-specific behavior:
