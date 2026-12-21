@@ -90,6 +90,8 @@ Active task management has moved to GitHub Issues as part of Engineering Foundat
 
 Establish repeatable regression verification and an isolated automated testing foundation, with coverage developing incrementally. See [Issue #19](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/19).
 
+D.5 CI integration is in progress ([Issue #33](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/33)); hosted verification remains pending.
+
 ### E. Streaming Document Upload
 
 Study and implement streaming uploads with progress, cancellation, validation, and storage consistency. See [Issue #16](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/16).

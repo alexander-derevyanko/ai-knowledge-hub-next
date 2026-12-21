@@ -11,3 +11,5 @@ If startup, migration, or tests fail, preserve the output and exit code. The run
 # Frontend browser tests
 
 Install Chromium once with `npx playwright install chromium` and generate Prisma Client with `npm run prisma:generate` from `backend/`. From the repository root, run `npm run test:frontend:e2e`. Docker with Compose, Node.js, and installed frontend and backend dependencies are required. The runner provisions disposable PostgreSQL, Redis, uploads, and loopback-only application servers, applies migrations, runs Chromium, and checks cleanup. It uses the same local Docker socket requirement and cleanup safeguards described above.
+
+The independent GitHub Actions **Integration** job runs the process-runner regression tests, backend real-provider suite, and frontend browser suite using these existing isolated runners. It installs Chromium and its system dependencies on the CI runner.
