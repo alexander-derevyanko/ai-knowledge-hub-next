@@ -1,0 +1,46 @@
+services:
+  postgres:
+    extends:
+      file: docker-compose.yml
+      service: postgres
+    restart: 'no'
+    labels:
+      akh.test.owner: ${AKH_TEST_OWNER:?AKH_TEST_OWNER is required}
+    ports:
+      - '127.0.0.1::5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+    volumes:
+      - type: volume
+        source: postgres_data
+        target: /var/lib/postgresql/data
+        volume:
+          nocopy: true
+  redis:
+    extends:
+      file: docker-compose.yml
+      service: redis
+    restart: 'no'
+    labels:
+      akh.test.owner: ${AKH_TEST_OWNER:?AKH_TEST_OWNER is required}
+    ports:
+      - '127.0.0.1::6379'
+    volumes:
+      - type: volume
+        source: redis_data
+        target: /data
+        volume:
+          nocopy: true
+
+networks:
+  default:
+    labels:
+      akh.test.owner: ${AKH_TEST_OWNER:?AKH_TEST_OWNER is required}
+
+volumes:
+  postgres_data:
+    external: true
+    name: ${AKH_TEST_PROJECT:?AKH_TEST_PROJECT is required}_postgres_data
+  redis_data:
+    external: true
+    name: ${AKH_TEST_PROJECT:?AKH_TEST_PROJECT is required}_redis_data
