@@ -77,6 +77,15 @@ export async function runCommand(
       if (performance.now() >= reapDeadline) break;
       await delay(25);
     }
+    if (signalGroup(child.pid, 0)) {
+      clearTimeout(forceKill);
+      signalGroup(child.pid, 'SIGKILL');
+      const forceDeadline = performance.now() + 2000;
+      while (!closed || signalGroup(child.pid, 0)) {
+        if (performance.now() >= forceDeadline) break;
+        await delay(25);
+      }
+    }
     if (!closed || signalGroup(child.pid, 0)) {
       const cleanupError = Object.assign(
         new Error(`${executable} did not finish process or stdio cleanup`),
@@ -85,7 +94,7 @@ export async function runCommand(
           exitCode: code || 1,
         },
       );
-      if (gracefulShutdown && (failure || code)) console.error(cleanupError);
+      if (failure || code) console.error(cleanupError);
       else throw cleanupError;
     }
     if (failure) throw failure;
