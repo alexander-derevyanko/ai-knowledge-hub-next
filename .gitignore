@@ -90,3 +90,6 @@ backend/src/generated/prisma/
 
 # Uploaded files
 /backend/storage/
+
+/test-results/
+/playwright-report/
