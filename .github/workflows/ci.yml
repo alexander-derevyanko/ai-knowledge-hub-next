@@ -88,6 +88,54 @@ jobs:
         timeout-minutes: 1
         run: docker compose --env-file /dev/null -f docker-compose.yml down --volumes --remove-orphans
 
+  integration:
+    name: Integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: backend
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Process-runner regression tests
+        timeout-minutes: 2
+        run: node --test test/real/run-command.test.mjs
+        working-directory: backend
+
+      - name: Backend real-provider tests
+        timeout-minutes: 10
+        run: npm run test:real
+        working-directory: backend
+
+      - name: Frontend browser tests
+        timeout-minutes: 10
+        run: npm run test:frontend:e2e
+
   backend:
     name: Backend
     runs-on: ubuntu-24.04
