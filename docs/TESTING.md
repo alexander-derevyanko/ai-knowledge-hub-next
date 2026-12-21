@@ -7,3 +7,7 @@ Use a local Docker context backed by a Unix socket. Each run uses a random Compo
 Run `node --test test/real/run-command.test.mjs` from `backend/` to verify the runner's process handling.
 
 If startup, migration, or tests fail, preserve the output and exit code. The runner checks for remaining Docker resources and temporary files after cleanup, including on SIGINT/SIGTERM. If cleanup is incomplete, use the reported project, resource IDs, and directory to identify what remains. An abrupt termination such as SIGKILL or a Docker daemon failure can leave resources behind.
+
+# Frontend browser tests
+
+Install Chromium once with `npx playwright install chromium` and generate Prisma Client with `npm run prisma:generate` from `backend/`. From the repository root, run `npm run test:frontend:e2e`. Docker with Compose, Node.js, and installed frontend and backend dependencies are required. The runner provisions disposable PostgreSQL, Redis, uploads, and loopback-only application servers, applies migrations, runs Chromium, and checks cleanup. It uses the same local Docker socket requirement and cleanup safeguards described above.

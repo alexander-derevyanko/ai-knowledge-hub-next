@@ -12,7 +12,11 @@ function signalGroup(pid, signal) {
   }
 }
 
-export async function runCommand(executable, args, { cwd, env, capture, timeout, signal }) {
+export async function runCommand(
+  executable,
+  args,
+  { cwd, env, capture, timeout, signal, gracefulShutdown },
+) {
   signal?.throwIfAborted();
   const child = spawn(executable, args, {
     cwd,
@@ -32,8 +36,14 @@ export async function runCommand(executable, args, { cwd, env, capture, timeout,
   });
 
   const terminateGroup = () => {
-    if (signalGroup(child.pid, 'SIGTERM')) {
-      forceKill ??= setTimeout(() => signalGroup(child.pid, 'SIGKILL'), 1000);
+    if (
+      (!gracefulShutdown || !forceKill) &&
+      signalGroup(child.pid, gracefulShutdown?.signal ?? 'SIGTERM')
+    ) {
+      forceKill ??= setTimeout(
+        () => signalGroup(child.pid, 'SIGKILL'),
+        gracefulShutdown?.timeout ?? 1000,
+      );
     }
   };
   const abort = () => {
@@ -42,7 +52,8 @@ export async function runCommand(executable, args, { cwd, env, capture, timeout,
   };
   const deadline = setTimeout(() => {
     failure ||= new Error(`${executable} timed out after ${timeout} ms`);
-    signalGroup(child.pid, 'SIGKILL');
+    if (gracefulShutdown) terminateGroup();
+    else signalGroup(child.pid, 'SIGKILL');
   }, timeout);
   signal?.addEventListener('abort', abort, { once: true });
 
@@ -52,22 +63,30 @@ export async function runCommand(executable, args, { cwd, env, capture, timeout,
         failure ||= error;
         done([null, null]);
       });
-      child.once('exit', (code, exitSignal) => done([code, exitSignal]));
+      child.once('exit', (code, exitSignal) => {
+        if (gracefulShutdown) signal?.removeEventListener('abort', abort);
+        done([code, exitSignal]);
+      });
     });
     clearTimeout(deadline);
 
     // Workers can hold the leader's stdio open after it exits.
     terminateGroup();
-    const reapDeadline = performance.now() + 2000;
+    const reapDeadline = performance.now() + (gracefulShutdown?.timeout ?? 1000) + 1000;
     while (!closed || signalGroup(child.pid, 0)) {
       if (performance.now() >= reapDeadline) break;
       await delay(25);
     }
     if (!closed || signalGroup(child.pid, 0)) {
-      throw Object.assign(new Error(`${executable} did not finish process or stdio cleanup`), {
-        cause: failure,
-        exitCode: code || 1,
-      });
+      const cleanupError = Object.assign(
+        new Error(`${executable} did not finish process or stdio cleanup`),
+        {
+          cause: failure,
+          exitCode: code || 1,
+        },
+      );
+      if (gracefulShutdown && (failure || code)) console.error(cleanupError);
+      else throw cleanupError;
     }
     if (failure) throw failure;
     if (code !== 0) {

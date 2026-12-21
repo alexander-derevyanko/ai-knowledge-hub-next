@@ -46,6 +46,7 @@ for (const key of ['DOCKER_CONTEXT', 'DOCKER_HOST', 'DOCKER_TLS', 'DOCKER_TLS_VE
 }
 
 const cancellation = new AbortController();
+const frontendMode = process.argv[2] === '--frontend';
 let interrupted = 0;
 for (const [signal, code] of [
   ['SIGINT', 130],
@@ -53,20 +54,30 @@ for (const [signal, code] of [
 ]) {
   process.on(signal, () => {
     interrupted ||= code;
-    cancellation.abort(new Error(`Interrupted by ${signal}`));
+    const reason = new Error(`Interrupted by ${signal}`);
+    if (frontendMode) reason.exitCode = code;
+    cancellation.abort(reason);
   });
 }
 
 function run(
   command,
   args,
-  { cwd = backend, capture = false, timeout = 120000, cleanup = false } = {},
+  {
+    cwd = backend,
+    capture = false,
+    timeout = 120000,
+    cleanup = false,
+    env: commandEnv = env,
+    gracefulShutdown,
+  } = {},
 ) {
   return runCommand(command, args, {
     cwd,
-    env,
+    env: commandEnv,
     capture,
     timeout,
+    gracefulShutdown,
     signal: cleanup ? undefined : cancellation.signal,
   });
 }
@@ -247,11 +258,16 @@ try {
     ['migrate', 'deploy', '--config', join(backend, 'prisma7.config.ts')],
     { cwd: work },
   );
-  await run(
-    join(backend, 'node_modules/.bin/vitest'),
-    ['run', '--root', backend, '--config', join(backend, 'vitest.config.real.ts')],
-    { cwd: work },
-  );
+  if (frontendMode) {
+    const { runFrontend } = await import('../../../test/frontend/lifecycle.mjs');
+    await runFrontend({ root, backend, context, env, run, cancellation });
+  } else {
+    await run(
+      join(backend, 'node_modules/.bin/vitest'),
+      ['run', '--root', backend, '--config', join(backend, 'vitest.config.real.ts')],
+      { cwd: work },
+    );
+  }
 } catch (error) {
   console.error(error);
   result = error.exitCode || 1;
@@ -300,4 +316,4 @@ try {
     }
   }
 }
-process.exitCode = interrupted || result;
+process.exitCode = frontendMode ? result || interrupted : interrupted || result;
