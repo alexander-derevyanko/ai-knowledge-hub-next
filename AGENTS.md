@@ -25,6 +25,13 @@ Do not unnecessarily reload unchanged instructions during an ongoing session. Re
 
 Verify assumptions against the current implementation when they affect the task.
 
+## Autonomous Execution
+
+- Define the goal, acceptance criteria, scope, baseline, and approval boundaries. Plan, execute, verify, and repair within that scope; repeat as evidence warrants and rerun affected checks.
+- Obtain independent review from a separate agent or session, not self-review. Address material findings and repeat review when needed; record findings and unresolved risks.
+- Stop and report a blocker when required approval, access, an independent reviewer, or prerequisites are missing, a boundary would be crossed, or failures cannot be resolved within scope. Preserve diagnostics and avoid retries without new evidence.
+- Evaluate quality (acceptance criteria, findings, risks), autonomy, and efficiency (checks, retries, rework) in the task handoff or PR. Distinguish human interventions, runtime approval requests, blockers, and problems resolved autonomously; report unavailable metrics as unknown.
+
 ## Engineering Principles
 
 - Prefer simple, maintainable, and type-safe solutions.
@@ -76,6 +83,7 @@ Do not overwrite or revert existing user changes.
 - Follow the task-focused branch and Pull Request workflow in [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 - Use a task-specific branch for changes and submit changes through a Pull Request.
 - Require human review before merging, including for AI-generated changes.
+- Only a human may merge.
 - Keep changes small, focused, and independently verifiable.
 - Follow Conventional Commits.
 - Do not commit, push, merge, or switch branches without explicit approval, including when framework-generated instructions recommend committing generated changes.
