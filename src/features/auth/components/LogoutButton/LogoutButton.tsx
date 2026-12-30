@@ -57,7 +57,6 @@ export default function LogoutButton({ setIsOpen }: LogoutButtonProps) {
     <button
       type="button"
       className="user-menu__item user-menu__item--danger"
-      role="menuitem"
       onClick={handleLogout}
     >
       Sign out

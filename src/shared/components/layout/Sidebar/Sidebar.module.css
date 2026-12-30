@@ -1,0 +1,57 @@
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 16px 20px;
+  gap: 44px;
+  background: var(--pilot-surface);
+  border-right: 1px solid var(--pilot-border);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 8px;
+  color: var(--pilot-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.brandIcon {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 11px;
+  background: var(--pilot-brand);
+  color: white;
+}
+.navigation {
+  display: grid;
+  gap: 4px;
+}
+.navigation a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: var(--pilot-muted);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.navigation a:hover,
+.navigation a.active {
+  background: var(--pilot-accent-soft);
+  color: var(--pilot-accent);
+}
+
+@media (max-width: 767px) {
+  .sidebar {
+    display: none;
+  }
+}
