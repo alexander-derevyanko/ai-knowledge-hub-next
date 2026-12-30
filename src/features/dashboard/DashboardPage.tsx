@@ -27,7 +27,7 @@ export default async function DashboardPage() {
   });
 
   return (
-    <div className={styles.dashboard}>
+    <div className={styles.dashboard} data-pilot>
       <header className={styles.heading}>
         <div>
           <h1>Dashboard</h1>

@@ -3,6 +3,8 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
+  padding: 8px;
+  gap: 8px;
   background: var(--pilot-bg);
   color: var(--pilot-text);
 }
@@ -11,12 +13,13 @@
   color: var(--pilot-text);
   background: var(--pilot-bg);
 }
-.workspace {
-  min-width: 0;
-}
 .main {
   min-width: 0;
   padding: 32px;
+  border: 1px solid var(--pilot-border);
+  border-radius: 12px;
+  background: var(--pilot-surface);
+  box-shadow: var(--pilot-shadow);
 }
 .skip {
   position: fixed;
@@ -31,11 +34,15 @@
 .skip:focus {
   transform: none;
 }
+.skip:focus-visible {
+  outline-color: var(--pilot-focus);
+}
 @media (max-width: 767px) {
   .shell {
     display: block;
+    padding: 8px;
   }
   .main {
-    padding: 20px 16px;
+    padding: 64px 16px 20px;
   }
 }

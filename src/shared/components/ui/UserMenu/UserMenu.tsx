@@ -1,17 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
-import { ChevronDown } from 'lucide-react';
+import { ChevronUp, Moon, Sun } from 'lucide-react';
 
 import LogoutButton from '@/features/auth/components/LogoutButton/LogoutButton';
 import styles from './UserMenu.module.css';
 
-export default function UserMenu() {
+export default function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
   const { theme, setTheme } = useTheme();
 
   useEffect(() => {
@@ -28,12 +29,14 @@ export default function UserMenu() {
     <div
       className={styles.root}
       ref={root}
+      data-account-open={open ? '' : undefined}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           event.preventDefault();
+          event.stopPropagation();
           setOpen(false);
           trigger.current?.focus();
         }
@@ -44,37 +47,63 @@ export default function UserMenu() {
         className={styles.trigger}
         type="button"
         aria-expanded={open}
-        aria-controls="account-panel"
+        aria-controls={panelId}
         onClick={() => setOpen(!open)}
       >
         <span className={styles.avatar}>A</span>
-        <span>Alex</span>
-        <ChevronDown size={16} aria-hidden="true" />
+        <span className={styles.name}>Alex</span>
+        <ChevronUp size={16} aria-hidden="true" />
       </button>
       {open && (
-        <div id="account-panel" className={styles.panel}>
+        <div id={panelId} className={styles.panel}>
           <div className={styles.profile}>
             <strong>Alex</strong>
             <span>alex@example.com</span>
           </div>
-          <label className={styles.label} htmlFor="appearance">
-            Appearance
-          </label>
-          <select
-            id="appearance"
-            className={styles.select}
-            value={theme ?? 'system'}
-            onChange={(event) => setTheme(event.target.value)}
+          <div className={styles.label}>Appearance</div>
+          <div className={styles.appearance} role="group" aria-label="Appearance">
+            <button
+              type="button"
+              aria-label="Light appearance"
+              aria-pressed={theme === 'light'}
+              onClick={() => setTheme('light')}
+            >
+              <Sun size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Dark appearance"
+              aria-pressed={theme === 'dark'}
+              onClick={() => setTheme('dark')}
+            >
+              <Moon size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={theme === 'system'}
+              onClick={() => setTheme('system')}
+            >
+              Follow system
+            </button>
+          </div>
+          <Link
+            href="/settings"
+            className={styles.link}
+            onClick={() => {
+              setOpen(false);
+              onNavigate?.();
+            }}
           >
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-          <Link href="/settings" className={styles.link} onClick={() => setOpen(false)}>
             Settings
           </Link>
           <div className={styles.logout}>
-            <LogoutButton setIsOpen={setOpen} />
+            <LogoutButton
+              setIsOpen={(value) => {
+                setOpen(value);
+
+                if (!value) onNavigate?.();
+              }}
+            />
           </div>
         </div>
       )}

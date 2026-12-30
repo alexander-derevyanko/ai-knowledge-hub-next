@@ -44,33 +44,50 @@ body {
     sans-serif;
 }
 
-/* Pilot tokens are scoped separately from legacy document surfaces. */
+/* Light: shadcn/ui Neutral. Dark: Tabler Gray. */
 :root {
-  --pilot-bg: #f6f5f2;
-  --pilot-surface: #fffefa;
-  --pilot-text: #252832;
-  --pilot-muted: #555d6d;
-  --pilot-border: #dadde2;
-  --pilot-control-border: #65758b;
-  --pilot-accent: #514878;
-  --pilot-accent-soft: #eeecf4;
-  --pilot-brand: #554d7f;
-  --pilot-brand-hover: #443d6b;
-  --pilot-skeleton: #e7e6e9;
+  --pilot-bg: oklch(0.985 0 0);
+  --pilot-sidebar: oklch(0.985 0 0);
+  --pilot-surface: oklch(1 0 0);
+  --pilot-text: oklch(0.145 0 0);
+  --pilot-muted: #525252;
+  --pilot-border: oklch(0.922 0 0);
+  --pilot-control-border: oklch(0.556 0 0);
+  --pilot-accent: oklch(0.205 0 0);
+  --pilot-accent-soft: oklch(0.97 0 0);
+  --pilot-brand: oklch(0.205 0 0);
+  --pilot-brand-text: oklch(0.985 0 0);
+  --pilot-skeleton: oklch(0.922 0 0);
+  --pilot-status-text: var(--pilot-accent);
+  --pilot-status-bg: var(--pilot-accent-soft);
+  --pilot-status-border: var(--pilot-border);
+  --pilot-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
+  --pilot-shadow-overlay: 0 1px 2px 0 rgb(0 0 0 / 12.5%);
+  --pilot-focus: #525252;
 }
 [data-theme='dark'] {
-  --pilot-bg: #191d25;
-  --pilot-surface: #242a34;
-  --pilot-text: #f0eff1;
-  --pilot-muted: #c6c8d0;
-  --pilot-border: #515963;
-  --pilot-control-border: #9aabc0;
-  --pilot-accent: #d6cdec;
-  --pilot-accent-soft: #393746;
-  --pilot-skeleton: #444954;
+  --pilot-bg: #030712;
+  --pilot-sidebar: #030712;
+  --pilot-surface: #111827;
+  --pilot-text: #f9fafb;
+  --pilot-muted: #d1d5db;
+  --pilot-border: #374151;
+  --pilot-control-border: #9ca3af;
+  --pilot-accent: #f3f4f6;
+  --pilot-accent-soft: #374151;
+  --pilot-brand: #f3f4f6;
+  --pilot-brand-text: #111827;
+  --pilot-skeleton: #374151;
+  --pilot-shadow: 0 1px 2px 0 rgb(0 0 0 / 12.5%);
+  --pilot-shadow-overlay: 0 1px 2px 0 rgb(0 0 0 / 12.5%);
+  --pilot-focus: #d1d5db;
 }
 :focus-visible {
-  outline: 3px solid #7c6be6;
+  outline: 3px solid #525252;
+  outline-offset: 3px;
+}
+[data-pilot] :focus-visible {
+  outline: 3px solid var(--pilot-focus);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {

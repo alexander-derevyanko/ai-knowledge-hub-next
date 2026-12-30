@@ -1,30 +1,35 @@
 .root {
   position: relative;
-  margin-left: auto;
 }
 .trigger {
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 44px;
+  min-height: 48px;
+  width: 100%;
   padding: 4px 8px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--pilot-text);
   font: inherit;
   font-size: 14px;
+  text-align: left;
   cursor: pointer;
 }
 .trigger:hover {
   background: var(--pilot-accent-soft);
+}
+.name {
+  flex: 1;
 }
 .avatar {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  flex-shrink: 0;
+  border-radius: 8px;
   background: var(--pilot-accent-soft);
   color: var(--pilot-accent);
   font-weight: 700;
@@ -32,15 +37,15 @@
 .panel {
   position: absolute;
   z-index: 110;
-  right: 0;
-  top: calc(100% + 8px);
-  width: 240px;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: min(256px, calc(100vw - 48px));
   padding: 12px;
   background: var(--pilot-surface);
   color: var(--pilot-text);
   border: 1px solid var(--pilot-border);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+  border-radius: 10px;
+  box-shadow: var(--pilot-shadow-overlay);
 }
 .profile {
   display: grid;
@@ -58,15 +63,26 @@
   margin: 0 4px 6px;
   font-weight: 600;
 }
-.select {
-  width: 100%;
-  min-height: 40px;
+.appearance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.appearance button {
+  min-width: 44px;
+  min-height: 44px;
   padding: 6px 8px;
   border: 1px solid var(--pilot-control-border);
   border-radius: 7px;
   color: var(--pilot-text);
   background: var(--pilot-surface);
   font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.appearance button[aria-pressed='true'] {
+  color: var(--pilot-brand-text);
+  background: var(--pilot-brand);
 }
 .link {
   display: flex;

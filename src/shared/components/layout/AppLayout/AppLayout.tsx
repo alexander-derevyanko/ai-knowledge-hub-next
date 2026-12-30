@@ -1,4 +1,3 @@
-import Header from '../Header/Header';
 import Sidebar from '../Sidebar/Sidebar';
 import styles from './AppLayout.module.css';
 
@@ -11,12 +10,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
         Skip to content
       </a>
       <Sidebar />
-      <div className={styles.workspace}>
-        <Header />
-        <main id="main-content" className={styles.main}>
-          {children}
-        </main>
-      </div>
+      <main id="main-content" className={styles.main}>
+        {children}
+      </main>
     </div>
   );
 }
