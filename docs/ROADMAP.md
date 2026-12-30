@@ -42,7 +42,7 @@ This intermediate milestone establishes the engineering practices, development t
 
 It takes place after Week 5 and before Week 6.
 
-Engineering Foundation is in progress. Blocks A, B, and C are completed.
+Engineering Foundation is in progress. Blocks A through D are completed.
 
 ### A. AI-Assisted Development Setup — Completed
 
@@ -86,11 +86,11 @@ Existing release management practices remain in place.
 
 Active task management has moved to GitHub Issues as part of Engineering Foundation. [GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) are the source of truth for active tasks, priorities, and task-level completion. Engineering Foundation remains in progress.
 
-### D. Regression Testing Foundation
+### D. Regression Testing Foundation — Completed
 
 Establish repeatable regression verification and an isolated automated testing foundation, with coverage developing incrementally. See [Issue #19](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/19).
 
-D.5 CI integration is in progress ([Issue #33](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/33)); hosted verification remains pending.
+The isolated real-provider and Playwright browser suites run in the CI Integration job alongside the frontend, backend, and container checks. See [testing guidance](TESTING.md) for coverage and prerequisites.
 
 ### E. Streaming Document Upload
 
@@ -101,6 +101,14 @@ Study and implement streaming uploads with progress, cancellation, validation, a
 The frontend redesign is an AI-assisted development track that may run in parallel with the main engineering milestones.
 
 It begins after the initial agent setup, Git workflow, CI, and baseline regression scenarios are established.
+
+### Stages
+
+1. **Workflow preparation:** establish the autonomous task lifecycle, review, and verification guidance for this track.
+2. **Frontend assessment:** assess existing interfaces, accessibility, responsiveness, and behavior; identify priorities and a baseline.
+3. **Design system pilot:** validate proposed tokens and reusable components on a focused interface, subject to required approvals.
+4. **Incremental redesign:** migrate interfaces in focused tasks while preserving behavior and coordinating shared components.
+5. **Evaluation:** compare outcomes with the baseline and assess quality, accessibility, workflow autonomy, and efficiency; capture remaining work in issues.
 
 ### Design and User Experience
 

@@ -1,6 +1,6 @@
 ---
 name: project-verification
-description: 'Choose, run, troubleshoot, and report scoped AI Knowledge Hub application checks: frontend and backend lint, typecheck, build, backend unit and HTTP integration tests, and verification result reuse. Use for application verification, not documentation-only formatting checks.'
+description: 'Choose, run, troubleshoot, and report scoped AI Knowledge Hub application checks, including browser and real-provider tests and verification result reuse. Use for application verification, not documentation-only formatting checks.'
 ---
 
 # Project Verification
@@ -29,7 +29,9 @@ Run relevant checks for both applications when changes affect their integration.
 
 Run all listed commands for the affected applications when full application verification is requested. Do not present targeted verification as full application verification.
 
-For frontend UI changes, identify relevant manual regression scenarios.
+For frontend UI changes, use browser-driven verification of affected flows and relevant visual, responsive, keyboard, and accessibility behavior. Run the existing Playwright suite when its coverage is relevant, and exercise uncovered scenarios in a browser. Record what was checked, the environment, and any gaps or blockers; do not treat automated checks as complete visual or accessibility coverage.
+
+Select real-provider tests when changes affect persistence, storage, service integration, or the isolated runners. See [testing guidance](../../../docs/TESTING.md) for setup, isolation, and cleanup. The Integration CI job runs both real-provider and browser suites; required CI checks remain independent of local selection.
 
 Do not run unrelated application checks for documentation-only changes.
 
@@ -51,9 +53,10 @@ Run from the repository root.
 npm run --silent lint
 npm run --silent typecheck -- --pretty false
 npm run --silent build
+npm run test:frontend:e2e
 ```
 
-The frontend currently has no automated test suite.
+The browser suite uses Playwright Chromium and disposable real services. See [testing guidance](../../../docs/TESTING.md) for prerequisites and scope.
 
 ## Backend Commands
 
@@ -65,13 +68,15 @@ npm run --silent typecheck -- --pretty false
 npm run --silent test -- --reporter=dot
 npm run --silent test:e2e -- --reporter=dot
 npm run --silent build
+npm run test:real
 ```
 
-For targeted test runs, pass the relevant test file or filter to the existing test script.
+For targeted unit or HTTP integration runs, pass the relevant test file or filter to the corresponding test script. The real-provider runner runs its configured suite.
 
 Preserve type-aware linting and the Prisma Client generation lifecycle during builds.
 
 Treat `test` as unit tests and `test:e2e` as HTTP integration tests, not full end-to-end tests against real infrastructure.
+`test:real` exercises real providers with isolated disposable resources; it is separate from those test-double suites.
 
 ## Output and Failure Handling
 

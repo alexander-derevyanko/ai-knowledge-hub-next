@@ -14,7 +14,7 @@ This lightweight GitHub Flow supports a solo developer working with Codex. `main
 
 ## Issue-based task workflow
 
-[GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) are the source of truth for active task descriptions, priorities, and status. Use one focused task per branch, worktree, agent session, and Pull Request. Small ad hoc tasks may use an explicitly approved prompt without creating an unnecessary issue.
+[GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) are the source of truth for active task descriptions, priorities, and status. Use one focused task per branch, worktree, implementation session, and Pull Request. Small ad hoc tasks may use an explicitly approved prompt without creating an unnecessary issue.
 
 Track status using native issue state, labels, and the linked Pull Request:
 
@@ -40,17 +40,18 @@ Before editing, agents must verify their working directory, repository root, cur
 ## Pull Requests and review
 
 - Open a Pull Request for every change, including small documentation changes. Describe its summary, verification, and risks or limitations.
+- Independent review should assess the diff against the task goal, boundaries, regressions, and verification evidence.
 - Use `Closes #N` in the PR description only when the issue is fully implemented; GitHub automatically closes it when the linked PR merges into `main`. Use `Refs #N` for partial implementation and keep parent issues open until their complete scope is satisfied. For approved work without an issue, use `Related Issue: N/A`.
-- The active GitHub ruleset **Protect main** applies to the default branch. It requires Pull Requests and the **Frontend** and **Backend** GitHub Actions status checks, permits zero approving reviews for solo development, and allows squash merges only. The **Containers** job is an additional independent check; it is not a required status check. The ruleset also requires linear history and prohibits force pushes and branch deletion. There are no bypass actors, and branches do not have to be up to date with `main` before merging.
+- The active GitHub ruleset **Protect main** applies to the default branch. It requires Pull Requests and the **Frontend**, **Backend**, **Containers**, and **Integration** GitHub Actions status checks, permits zero approving reviews for solo development, and allows squash merges only. The ruleset also requires linear history and prohibits force pushes and branch deletion. There are no bypass actors, and branches do not have to be up to date with `main` before merging.
 - Every Pull Request must undergo manual human review before merging, including changes written or assisted by AI. In solo development, the repository owner reviews the diff, CI results, and reported local verification before squash merging. Required CI checks do not replace this review.
-- GitHub Actions runs independent frontend, backend, and container verification jobs for Pull Requests targeting `main` and pushes to `main`. The frontend and backend jobs install dependencies reproducibly with `npm ci`, then run frontend lint, typecheck, and production build, and backend lint, typecheck, unit tests, HTTP integration tests, and production build. Those tests mock PostgreSQL and Redis. The container job builds the application images and checks migration completion, service health, and frontend HTTP availability against an isolated Compose stack with live PostgreSQL and Redis; it attempts to remove its disposable resources afterward.
+- GitHub Actions runs independent frontend, backend, container, and integration jobs for Pull Requests targeting `main` and pushes to `main`. The frontend and backend jobs install dependencies reproducibly with `npm ci`, then run frontend lint, typecheck, and production build, and backend lint, typecheck, unit tests, HTTP integration tests, and production build. The backend unit and HTTP tests use test doubles. The container job builds the application images and checks migration completion, service health, and frontend HTTP availability against an isolated Compose stack. The Integration job runs process-runner regression tests, backend real-provider tests, and Playwright Chromium tests using isolated services. See [testing guidance](TESTING.md) for prerequisites and cleanup limitations.
 - Before pushing a branch, follow the root and applicable application instructions and use `project-verification` for scoped application checks. For documentation-only changes, run formatting and diff checks scoped to the changed documentation without unrelated application checks.
 - Report each selected check in the Pull Request description as **passed**, **failed** (with the diagnostic), or **skipped** (with the reason). Include manual verification performed when relevant. Do not describe skipped checks as passing.
 - Squash merge is the only permitted merge method. Remove the source branch after merging.
 
 ## Worktrees for parallel tasks
 
-Use one task, one branch, one worktree, one Codex session, and one Pull Request. Start task branches from the latest `origin/main`, and keep worktrees in a dedicated sibling directory (for example, `../ai-knowledge-hub-worktrees/`).
+Use one task, one branch, one worktree, one implementation session, and one Pull Request. Start task branches from the latest `origin/main`, and keep worktrees in a dedicated sibling directory (for example, `../ai-knowledge-hub-worktrees/`).
 
 ```bash
 git fetch origin
@@ -94,6 +95,6 @@ Squash commits do not make the original branch tip an ancestor of `main`, so `gi
 
 ## Agent permissions and releases
 
-Repository agent instructions require explicit approval before committing, pushing, merging, or switching branches, and before destructive Git operations such as force-removing a worktree or force-deleting a branch. The branch and Pull Request workflow does not override these requirements.
+Obtain explicit task-scoped authorization upfront for planned branch switches, commits, pushes, or other Git operations requiring approval. An approved task alone does not authorize them. Repository agent instructions also require explicit approval before merging and destructive Git operations such as force-removing a worktree or force-deleting a branch; only a human merges. The branch and Pull Request workflow does not override these requirements.
 
 Preserve the existing release process: use Semantic Versioning, record notable changes in `CHANGELOG.md`, and publish releases using Git tags.
