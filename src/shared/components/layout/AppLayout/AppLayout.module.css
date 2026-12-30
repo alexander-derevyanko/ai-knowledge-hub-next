@@ -1,0 +1,48 @@
+.shell {
+  font-family: var(--font-geist-sans), sans-serif;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  padding: 8px;
+  gap: 8px;
+  background: var(--pilot-bg);
+  color: var(--pilot-text);
+}
+.loading {
+  min-height: 100vh;
+  color: var(--pilot-text);
+  background: var(--pilot-bg);
+}
+.main {
+  min-width: 0;
+  padding: 32px;
+  border: 1px solid var(--pilot-border);
+  border-radius: 12px;
+  background: var(--pilot-surface);
+  box-shadow: var(--pilot-shadow);
+}
+.skip {
+  position: fixed;
+  z-index: 300;
+  top: 8px;
+  left: 8px;
+  padding: 10px;
+  background: var(--pilot-surface);
+  color: var(--pilot-text);
+  transform: translateY(-150%);
+}
+.skip:focus {
+  transform: none;
+}
+.skip:focus-visible {
+  outline-color: var(--pilot-focus);
+}
+@media (max-width: 767px) {
+  .shell {
+    display: block;
+    padding: 8px;
+  }
+  .main {
+    padding: 64px 16px 20px;
+  }
+}

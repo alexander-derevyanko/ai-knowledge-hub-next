@@ -32,7 +32,7 @@ test('authentication, session persistence and documents', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Playwright document' })).toBeVisible();
   await expect(page.getByText('example.txt')).toBeVisible();
   await page.getByRole('button', { name: 'A Alex' }).click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goto('/documents');
   await expect(page).toHaveURL(/\/login/);

@@ -1,19 +1,18 @@
-import Header from '../Header/Header';
 import Sidebar from '../Sidebar/Sidebar';
-import './AppLayout.css';
+import styles from './AppLayout.module.css';
 
 type AppLayoutProps = { children: React.ReactNode };
 
 export default function AppLayout({ children }: AppLayoutProps) {
   return (
-    <>
-      <Header />
-
-      <div className="page-layout">
-        <Sidebar />
-
-        <main className="main-content">{children}</main>
-      </div>
-    </>
+    <div className={styles.shell}>
+      <a className={styles.skip} href="#main-content">
+        Skip to content
+      </a>
+      <Sidebar />
+      <main id="main-content" className={styles.main}>
+        {children}
+      </main>
+    </div>
   );
 }

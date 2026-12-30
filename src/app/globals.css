@@ -31,7 +31,7 @@ body {
 
 body {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: var(--pilot-bg);
   color: var(--color-text);
 
   font-family:
@@ -42,4 +42,62 @@ body {
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
+}
+
+/* Light: shadcn/ui Neutral. Dark: Tabler Gray. */
+:root {
+  --pilot-bg: oklch(0.985 0 0);
+  --pilot-sidebar: oklch(0.985 0 0);
+  --pilot-surface: oklch(1 0 0);
+  --pilot-text: oklch(0.145 0 0);
+  --pilot-muted: #525252;
+  --pilot-border: oklch(0.922 0 0);
+  --pilot-control-border: oklch(0.556 0 0);
+  --pilot-accent: oklch(0.205 0 0);
+  --pilot-accent-soft: oklch(0.97 0 0);
+  --pilot-brand: oklch(0.205 0 0);
+  --pilot-brand-text: oklch(0.985 0 0);
+  --pilot-skeleton: oklch(0.922 0 0);
+  --pilot-status-text: var(--pilot-accent);
+  --pilot-status-bg: var(--pilot-accent-soft);
+  --pilot-status-border: var(--pilot-border);
+  --pilot-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
+  --pilot-shadow-overlay: 0 1px 2px 0 rgb(0 0 0 / 12.5%);
+  --pilot-focus: #525252;
+}
+[data-theme='dark'] {
+  --pilot-bg: #111827;
+  --pilot-sidebar: #111827;
+  --pilot-surface: #1f2937;
+  --pilot-text: #e5e7eb;
+  --pilot-muted: #9ca3af;
+  --pilot-border: #374151;
+  --pilot-control-border: #9ca3af;
+  --pilot-accent: #e5e7eb;
+  --pilot-accent-soft: #374151;
+  --pilot-brand: #066fd1;
+  --pilot-brand-hover: #0559a7;
+  --pilot-brand-text: #ffffff;
+  --pilot-skeleton: #374151;
+  --pilot-shadow: 0 1px 2px 0 rgb(0 0 0 / 12.5%);
+  --pilot-shadow-overlay: 0 1px 2px 0 rgb(0 0 0 / 12.5%);
+  --pilot-focus: #e5e7eb;
+}
+:focus-visible {
+  outline: 3px solid #525252;
+  outline-offset: 3px;
+}
+[data-pilot] :focus-visible {
+  outline: 3px solid var(--pilot-focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

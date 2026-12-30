@@ -1,0 +1,128 @@
+.sidebar {
+  position: sticky;
+  top: 8px;
+  height: calc(100vh - 16px);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px 12px;
+  gap: 36px;
+  background: var(--pilot-sidebar);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 8px;
+  color: var(--pilot-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.brandIcon {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--pilot-brand);
+  color: var(--pilot-brand-text);
+}
+.navigation {
+  display: grid;
+  gap: 4px;
+}
+.navigation a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--pilot-muted);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.navigation a:hover,
+.navigation a.active {
+  background: var(--pilot-accent-soft);
+  color: var(--pilot-accent);
+}
+.footer {
+  margin-top: auto;
+  min-width: 0;
+}
+.menuButton,
+.closeButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--pilot-text);
+  background: transparent;
+  cursor: pointer;
+}
+.menuButton {
+  display: none;
+}
+.menuButton:focus-visible {
+  outline-color: var(--pilot-focus);
+}
+.menuButton:hover,
+.closeButton:hover {
+  background: var(--pilot-accent-soft);
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgb(0 0 0 / 50%);
+}
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 201;
+  width: min(300px, 88vw);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px 16px;
+  color: var(--pilot-text);
+  background: var(--pilot-sidebar);
+  box-shadow: var(--pilot-shadow-overlay);
+  overflow-y: auto;
+}
+.drawerHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 767px) {
+  .sidebar {
+    display: none;
+  }
+  .menuButton {
+    display: grid;
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 1;
+  }
+}

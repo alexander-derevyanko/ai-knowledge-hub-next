@@ -1,90 +1,110 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-
-import './UserMenu.css';
+import { useTheme } from 'next-themes';
+import { ChevronUp, Moon, Sun } from 'lucide-react';
 
 import LogoutButton from '@/features/auth/components/LogoutButton/LogoutButton';
+import styles from './UserMenu.module.css';
 
-export default function UserMenu() {
-  const [isOpen, setIsOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
-  const isActive = pathname === '/settings' || pathname.startsWith('/settings/');
+export default function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const { theme, setTheme } = useTheme();
 
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      const menu = menuRef.current;
-
-      if (menu && e.target instanceof Node && !menu.contains(e.target)) {
-        setIsOpen(false);
-      }
+    function outside(event: MouseEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
     }
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('mousedown', outside);
 
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
+    return () => document.removeEventListener('mousedown', outside);
   }, []);
 
   return (
-    <div className="user-menu" ref={menuRef}>
+    <div
+      className={styles.root}
+      ref={root}
+      data-account-open={open ? '' : undefined}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}
+    >
       <button
-        className="user-menu__trigger"
+        ref={trigger}
+        className={styles.trigger}
         type="button"
-        aria-expanded={isOpen}
-        aria-haspopup="menu"
-        onClick={() => setIsOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen(!open)}
       >
-        <span className="user-menu__avatar">A</span>
-        <span className="user-menu__name">Alex</span>
-
-        <svg
-          className={`user-menu__chevron ${isOpen ? 'user-menu__chevron--open' : ''}`}
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="m6 9 6 6 6-6"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <span className={styles.avatar}>A</span>
+        <span className={styles.name}>Alex</span>
+        <ChevronUp size={16} aria-hidden="true" />
       </button>
-
-      {isOpen && (
-        <div className="user-menu__dropdown" role="menu">
-          <div className="user-menu__profile">
-            <span className="user-menu__avatar user-menu__avatar--large">A</span>
-
-            <div className="user-menu__profile-info">
-              <strong>Alex</strong>
-              <span>alex@example.com</span>
-            </div>
+      {open && (
+        <div id={panelId} className={styles.panel}>
+          <div className={styles.profile}>
+            <strong>Alex</strong>
+            <span>alex@example.com</span>
           </div>
-
-          <div className="user-menu__divider" />
-
+          <div className={styles.label}>Appearance</div>
+          <div className={styles.appearance} role="group" aria-label="Appearance">
+            <button
+              type="button"
+              aria-label="Light appearance"
+              aria-pressed={theme === 'light'}
+              onClick={() => setTheme('light')}
+            >
+              <Sun size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Dark appearance"
+              aria-pressed={theme === 'dark'}
+              onClick={() => setTheme('dark')}
+            >
+              <Moon size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={theme === 'system'}
+              onClick={() => setTheme('system')}
+            >
+              System
+            </button>
+          </div>
           <Link
             href="/settings"
-            className={`user-menu__item ${isActive ? 'active' : ''}`}
-            role="menuitem"
-            onClick={() => setIsOpen(false)}
+            className={styles.link}
+            onClick={() => {
+              setOpen(false);
+              onNavigate?.();
+            }}
           >
             Settings
           </Link>
+          <div className={styles.logout}>
+            <LogoutButton
+              setIsOpen={(value) => {
+                setOpen(value);
 
-          <div className="user-menu__divider" />
-
-          <LogoutButton setIsOpen={setIsOpen} />
+                if (!value) onNavigate?.();
+              }}
+            />
+          </div>
         </div>
       )}
     </div>
