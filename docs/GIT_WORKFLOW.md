@@ -14,7 +14,7 @@ This lightweight GitHub Flow supports a solo developer working with Codex. `main
 
 ## Issue-based task workflow
 
-[GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) are the source of truth for active task descriptions, priorities, and status. Use one focused task per branch, worktree, agent session, and Pull Request. Small ad hoc tasks may use an explicitly approved prompt without creating an unnecessary issue.
+[GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) are the source of truth for active task descriptions, priorities, and status. Use one focused task per branch, worktree, implementation session, and Pull Request, with a separate agent or session for independent review. Small ad hoc tasks may use an explicitly approved prompt without creating an unnecessary issue.
 
 Track status using native issue state, labels, and the linked Pull Request:
 
@@ -30,12 +30,12 @@ Use issue comments for useful task handoffs where appropriate and authorized. Ne
 
 ## Autonomous task lifecycle
 
-1. Define the goal, acceptance criteria, scope, baseline, and relevant issue or approved prompt. Identify applicable instructions, existing infrastructure, and approval boundaries.
-2. Treat authorization as specific to the task and its stated actions. Work toward the goal independently within that scope; existing approval boundaries in `AGENTS.md` still apply. Do not infer permission to merge or expand scope.
-3. Implement focused changes and verify them using the applicable instructions and [project-verification](../.agents/skills/project-verification/SKILL.md). For UI tasks, include browser-driven verification of affected flows and visual, responsive, and accessibility behavior as relevant; report coverage and any gaps.
-4. Obtain an independent review of the changes against the goal, boundaries, regressions, and verification evidence. Address material findings, rerun affected checks, and repeat review where needed. Record findings and unresolved risks in the task handoff or PR.
-5. Stop and report a blocker when required approval, access, or prerequisites are missing; when a safety or scope boundary would be crossed; or when failures or review findings cannot be resolved within scope. Preserve diagnostics and avoid repeated retries without new evidence.
-6. Summarize results in the existing PR template. Briefly evaluate quality (acceptance criteria, review findings, and residual risks), autonomy (interventions or blockers), and efficiency (useful checks, retries, and avoidable rework). Required checks and human review remain mandatory; only a human merges.
+1. Define the goal, acceptance criteria, scope, baseline, and relevant issue or approved prompt. Identify applicable instructions, existing infrastructure, and approval boundaries. Obtain explicit task-scoped authorization upfront for any planned branch switch, commit, push, or other Git operation requiring approval; an approved task alone does not authorize them. Existing `AGENTS.md` boundaries remain in force, and only a human merges.
+2. Plan the work, execute within the authorized scope, verify the result, and repair failures or review findings. Repeat this plan–execute–verify–repair loop as evidence warrants, rerunning affected checks after changes. Do not infer permission to expand scope.
+3. Verify using the applicable instructions and [project-verification](../.agents/skills/project-verification/SKILL.md). For UI tasks, include browser-driven verification of affected flows and visual, responsive, and accessibility behavior as relevant; report coverage and any gaps.
+4. Obtain independent review from a separate agent or session, not the implementing session's self-review, against the goal, boundaries, regressions, and verification evidence. Address material findings and repeat review where needed. Record findings and unresolved risks in the task handoff or PR.
+5. Stop and report a blocker when required approval, access, an independent reviewer, or prerequisites are missing; when a safety or scope boundary would be crossed; or when failures or review findings cannot be resolved within scope. Preserve diagnostics and avoid repeated retries without new evidence.
+6. Summarize results in the existing PR template. Briefly evaluate quality (acceptance criteria, review findings, and residual risks), autonomy (human interventions, runtime approval requests, blockers, and problems resolved autonomously, distinguished separately), and efficiency (useful checks, retries, and avoidable rework). Report unavailable metrics as unknown. Required checks and human review remain mandatory; only a human merges.
 
 ## Branches and changes
 
@@ -59,7 +59,7 @@ Before editing, agents must verify their working directory, repository root, cur
 
 ## Worktrees for parallel tasks
 
-Use one task, one branch, one worktree, one Codex session, and one Pull Request. Start task branches from the latest `origin/main`, and keep worktrees in a dedicated sibling directory (for example, `../ai-knowledge-hub-worktrees/`).
+Use one task, one branch, one worktree, one implementation session, and one Pull Request; use a separate agent or session for independent review. Start task branches from the latest `origin/main`, and keep worktrees in a dedicated sibling directory (for example, `../ai-knowledge-hub-worktrees/`).
 
 ```bash
 git fetch origin

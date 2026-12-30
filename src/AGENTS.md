@@ -45,6 +45,6 @@ Follow existing import aliases and module conventions.
 
 Run frontend verification commands from the repository root.
 
-Use the available scripts in the root `package.json`. Do not assume that a frontend automated test suite exists.
+Use the available scripts in the root `package.json`. The Playwright browser suite and its prerequisites are documented in [testing guidance](../docs/TESTING.md); follow [project-verification](../.agents/skills/project-verification/SKILL.md) when selecting checks.
 
-For UI changes, identify relevant manual regression scenarios that automated checks do not cover.
+For UI changes, verify relevant scenarios in a browser, including those automated checks do not cover.
