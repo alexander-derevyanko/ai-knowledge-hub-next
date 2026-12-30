@@ -28,9 +28,10 @@ Verify assumptions against the current implementation when they affect the task.
 ## Autonomous Execution
 
 - Define the goal, acceptance criteria, scope, baseline, and approval boundaries. Plan, execute, verify, and repair within that scope; repeat as evidence warrants and rerun affected checks.
-- Obtain independent review from a separate agent or session, not self-review. Address material findings and repeat review when needed; record findings and unresolved risks.
+- Select a workflow by risk, not diff size; raise the level when uncertainty or findings warrant it. Lightweight: isolated, low-risk changes with clear effects; use scoped verification and review the diff. Standard: ordinary behavior or cross-file changes; verify affected paths and obtain independent review. Deep: security, data integrity, infrastructure, broad or uncertain changes; trace boundaries and failure paths, use broader evidence and independent review. Significant changes always require independent review from a separate agent or session, not self-review. Address material findings and repeat review only when needed; record findings and unresolved risks.
+- Workflow levels never relax approval boundaries, required verification, CI gates, or Human Owner review. A task may explicitly require independent review at any level.
 - Stop and report a blocker when required approval, access, an independent reviewer, or prerequisites are missing, a boundary would be crossed, or failures cannot be resolved within scope. Preserve diagnostics and avoid retries without new evidence.
-- Evaluate quality (acceptance criteria, findings, risks), autonomy, and efficiency (checks, retries, rework) in the task handoff or PR. Distinguish human interventions, runtime approval requests, blockers, and problems resolved autonomously; report unavailable metrics as unknown.
+- In the handoff or PR, report quality (acceptance criteria, review findings and residual risks), autonomy (human interventions, runtime approval requests, blockers and autonomous resolutions), and efficiency (checks, retries, rework and elapsed time). Report unavailable metrics as unknown.
 
 ## Engineering Principles
 
@@ -108,3 +109,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -14,7 +14,7 @@ description: 'Choose, run, troubleshoot, and report scoped AI Knowledge Hub appl
 
 ## Verification Strategy
 
-Use targeted checks during development and sufficient verification before reporting task completion.
+Use targeted checks during development and sufficient verification before reporting task completion. Choose coverage by affected behavior and risk, including failure paths and integration boundaries; workflow level does not waive mandatory checks. After a correction, rerun affected checks and revisit only review findings impacted by the correction unless new evidence warrants broader verification.
 
 Select checks based on the affected behavior:
 
@@ -29,7 +29,7 @@ Run relevant checks for both applications when changes affect their integration.
 
 Run all listed commands for the affected applications when full application verification is requested. Do not present targeted verification as full application verification.
 
-For frontend UI changes, use browser-driven verification of affected flows and relevant visual, responsive, keyboard, and accessibility behavior. Run the existing Playwright suite when its coverage is relevant, and exercise uncovered scenarios in a browser. Record what was checked, the environment, and any gaps or blockers; do not treat automated checks as complete visual or accessibility coverage.
+For frontend UI changes, use browser-driven verification of affected flows and relevant visual, responsive, keyboard, and accessibility behavior. Select viewports, states and input methods based on the changed behavior and its risks; include manual assistive-technology checks when the task or evidence requires them. Run the existing Playwright suite when its coverage is relevant, and exercise uncovered scenarios in a browser. Record what was checked, the environment, and any gaps or blockers; do not treat automated checks as complete visual or accessibility coverage.
 
 Select real-provider tests when changes affect persistence, storage, service integration, or the isolated runners. See [testing guidance](../../../docs/TESTING.md) for setup, isolation, and cleanup. The Integration CI job runs both real-provider and browser suites; required CI checks remain independent of local selection.
 

@@ -71,3 +71,17 @@ async ordering, and effects on existing callers. Check that names and abstractio
 help a future reader understand the behavior. Limit changes to the agreed task;
 record a separate concern rather than performing unrelated refactoring. Use
 project-verification when application verification is needed.
+
+## Project code style
+
+Inspect representative nearby code and preserve its conventions. Group related
+declarations and statements; separate logical blocks such as guards,
+transformations, side effects, and returns with blank lines where they improve
+readability. Keep trivial functions concise and avoid unrelated formatting.
+
+Prettier formats syntax but does not infer logical blocks. The frontend uses
+ESLint with eslint-config-prettier; the backend uses type-aware Oxlint. Neither
+current configuration enforces this contextual spacing. ESLint can express
+statement-padding rules, but fixed rules cannot reliably infer intent and can
+conflict with formatting; the installed Oxlint rule list has no matching padding
+rule. Review changed code for readability rather than adding a rule or dependency.
