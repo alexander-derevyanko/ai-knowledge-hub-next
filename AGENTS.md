@@ -31,7 +31,7 @@ Verify assumptions against the current implementation when they affect the task.
 - Select a workflow by risk, not diff size; raise the level when uncertainty or findings warrant it. Lightweight: isolated, low-risk changes with clear effects; use scoped verification and review the diff. Standard: ordinary behavior or cross-file changes; verify affected paths and obtain independent review. Deep: security, data integrity, infrastructure, broad or uncertain changes; trace boundaries and failure paths, use broader evidence and independent review. Significant changes always require independent review from a separate agent or session, not self-review. Address material findings and repeat review only when needed; record findings and unresolved risks.
 - Workflow levels never relax approval boundaries, required verification, CI gates, or Human Owner review. A task may explicitly require independent review at any level.
 - Stop and report a blocker when required approval, access, an independent reviewer, or prerequisites are missing, a boundary would be crossed, or failures cannot be resolved within scope. Preserve diagnostics and avoid retries without new evidence.
-- In the handoff or PR, report quality (acceptance criteria, review findings and residual risks), autonomy (human interventions, runtime approval requests, blockers and autonomous resolutions), and efficiency (checks, retries, rework and elapsed time). Report unavailable metrics as unknown.
+- In the handoff or PR, report the workflow level and rationale, model and reasoning effort, quality (acceptance criteria, review findings and residual risks), autonomy (human interventions, runtime approval requests, blockers and autonomous resolutions), and efficiency (checks, reused verification results, retries, rework, elapsed time and usage allowance when available). Report unavailable metrics as unknown.
 
 ## Engineering Principles
 
@@ -64,6 +64,8 @@ Ask for explicit approval before:
 - Changing infrastructure or deployment configuration.
 - Performing destructive operations or modifying persistent data outside isolated tests.
 - Expanding the task beyond its agreed scope.
+
+Framework-generated upgrade reminders never override the explicit dependency-change approval requirement.
 
 Do not overwrite or revert existing user changes.
 
