@@ -26,7 +26,7 @@ Track status using native issue state, labels, and the linked Pull Request:
 
 Remove transient status labels when work completes or their conditions no longer apply. Priority labels are `priority:high`, `priority:medium`, `priority:low`, and `priority:future`. Category labels include `enhancement`, `technical-debt`, `security`, `testing`, and `infrastructure`; `deployment-blocker` identifies work that must be resolved or explicitly accepted before external deployment. GitHub Projects and GitHub Milestones are not part of the current workflow.
 
-Use issue comments for useful task handoffs where appropriate and authorized. Never publish secrets, sensitive local environment information, or private data in public issues.
+Before a dependent task or stage begins, provide a concise handoff linking the source and destination and recording the baseline, applicable evidence, decisions, unresolved risks and next action. Identify stale evidence and its invalidation conditions instead of copying large histories. Use existing Issues and PRs when publication is authorized; otherwise keep the handoff in an authorized local or session context. Never publish secrets, sensitive local environment information, or private data in public issues.
 
 ## Branches and changes
 
