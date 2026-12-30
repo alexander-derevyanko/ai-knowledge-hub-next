@@ -41,7 +41,7 @@
   text-decoration: none;
 }
 .primary:hover {
-  background: var(--pilot-muted);
+  background: var(--pilot-brand-hover, var(--pilot-muted));
 }
 .stats {
   display: grid;

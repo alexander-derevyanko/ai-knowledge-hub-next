@@ -39,7 +39,7 @@
   z-index: 110;
   left: 0;
   bottom: calc(100% + 8px);
-  width: min(256px, calc(100vw - 48px));
+  width: 100%;
   padding: 12px;
   background: var(--pilot-surface);
   color: var(--pilot-text);
@@ -57,6 +57,9 @@
 .label {
   color: var(--pilot-muted);
   font-size: 12px;
+}
+.profile span {
+  overflow-wrap: anywhere;
 }
 .label {
   display: block;
@@ -83,6 +86,9 @@
 .appearance button[aria-pressed='true'] {
   color: var(--pilot-brand-text);
   background: var(--pilot-brand);
+}
+[data-theme='dark'] .appearance button[aria-pressed='true']:hover {
+  background: var(--pilot-brand-hover);
 }
 .link {
   display: flex;

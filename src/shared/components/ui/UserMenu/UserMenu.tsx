@@ -83,7 +83,7 @@ export default function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
               aria-pressed={theme === 'system'}
               onClick={() => setTheme('system')}
             >
-              Follow system
+              System
             </button>
           </div>
           <Link

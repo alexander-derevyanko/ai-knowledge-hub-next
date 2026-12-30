@@ -43,7 +43,7 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
   await page.getByRole('button', { name: 'A Alex' }).click();
   await expect(page.locator('.document-card').first()).toHaveCSS(
     'background-color',
-    'rgb(17, 24, 39)',
+    'rgb(31, 41, 55)',
   );
 
   for (const width of [320, 375, 768, 1440]) {
@@ -80,11 +80,11 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
   }
   const account = dialog.getByRole('button', { name: 'A Alex' });
   await account.click();
-  await dialog.getByRole('button', { name: 'Follow system' }).focus();
+  await dialog.getByRole('button', { name: 'System' }).focus();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
   await expect(account).toBeFocused();
-  await expect(dialog.getByRole('button', { name: 'Follow system' })).toBeHidden();
+  await expect(dialog.getByRole('button', { name: 'System' })).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(navigation).toBeFocused();
@@ -102,7 +102,7 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
     .poll(() =>
       page.evaluate(() => (window as unknown as { firstThemeFrame: unknown }).firstThemeFrame),
     )
-    .toEqual({ theme: 'dark', background: 'rgb(3, 7, 18)' });
+    .toEqual({ theme: 'dark', background: 'rgb(17, 24, 39)' });
   await page.getByRole('button', { name: 'Upload Document' }).click();
   const upload = page.getByRole('dialog');
   await expect(upload).toBeVisible();
@@ -126,8 +126,8 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
   await expect(page.getByRole('heading', { name: 'Pilot mobile document' })).toBeVisible();
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('button', { name: 'A Alex' }).click();
-  await page.getByRole('button', { name: 'Follow system' }).click();
-  await expect(page.getByRole('button', { name: 'Follow system' })).toHaveAttribute(
+  await page.getByRole('button', { name: 'System' }).click();
+  await expect(page.getByRole('button', { name: 'System' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
