@@ -1,10 +1,18 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { request as httpRequest } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 import request from 'supertest';
-import { Readable } from 'node:stream';
+import { Readable, Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import type { Response } from 'superagent';
 
 import { Prisma } from '../src/generated/prisma/client.js';
 import { SESSION_COOKIE_NAME } from '../src/auth/constants/session.constants.js';
+import { LocalStorageService } from '../src/storage/local-storage.service.js';
 import { createTestApp } from './helpers/create-test-app.js';
 
 const SESSION_ID = 'test-session-id';
@@ -49,7 +57,7 @@ const CREATED_DOCUMENT = {
   mimeType: 'application/pdf',
   sizeBytes: PDF_CONTENT.length,
   status: 'PROCESSING',
-  storageKey: 'ab/12345678-1234-4234-8234-123456789abc',
+  storageKey: '12/12345678-1234-4234-8234-123456789abc',
   createdAt: new Date('2026-11-19T10:00:00.000Z'),
   updatedAt: new Date('2026-11-19T10:00:00.000Z'),
 };
@@ -79,6 +87,7 @@ const binaryParser = (
 
 describe('Documents HTTP integration (e2e)', () => {
   let app: INestApplication;
+  let uploads: string;
 
   const prismaMock = {
     user: {
@@ -103,7 +112,7 @@ describe('Documents HTTP integration (e2e)', () => {
   };
 
   const storageMock = {
-    save: vi.fn(),
+    saveStream: vi.fn(),
     read: vi.fn(),
     delete: vi.fn(),
   };
@@ -132,9 +141,11 @@ describe('Documents HTTP integration (e2e)', () => {
       return null;
     });
 
-    storageMock.save.mockResolvedValue('ab/12345678-1234-4234-8234-123456789abc');
+    uploads = await mkdtemp(join(tmpdir(), 'akh-documents-http-'));
+    const storage = new LocalStorageService(new ConfigService({ UPLOADS_DIR: uploads }));
+    storageMock.saveStream.mockImplementation(storage.saveStream.bind(storage));
     storageMock.read.mockResolvedValue(Readable.from([PDF_CONTENT]));
-    storageMock.delete.mockResolvedValue(undefined);
+    storageMock.delete.mockImplementation(storage.delete.bind(storage));
 
     app = await createTestApp({
       prisma: prismaMock,
@@ -145,6 +156,7 @@ describe('Documents HTTP integration (e2e)', () => {
 
   afterEach(async () => {
     await app.close();
+    await rm(uploads, { recursive: true, force: true });
   });
 
   describe('GET /api/documents/info', () => {
@@ -187,6 +199,11 @@ describe('Documents HTTP integration (e2e)', () => {
     });
   });
 
+  async function storedFiles() {
+    const entries = await readdir(uploads, { recursive: true, withFileTypes: true });
+    return entries.filter((entry) => entry.isFile());
+  }
+
   describe('POST /api/documents', () => {
     const attachPdf = (testRequest: request.Test) =>
       testRequest
@@ -213,7 +230,10 @@ describe('Documents HTTP integration (e2e)', () => {
         status: 'PROCESSING',
       });
 
-      expect(storageMock.save).toHaveBeenCalledWith(PDF_CONTENT);
+      const [storedFile] = await storedFiles();
+      expect(storedFile).toBeDefined();
+      const storageKey = relative(uploads, join(storedFile.parentPath, storedFile.name));
+      expect(await readFile(join(uploads, storageKey))).toEqual(PDF_CONTENT);
 
       expect(prismaMock.document.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -223,12 +243,251 @@ describe('Documents HTTP integration (e2e)', () => {
             fileName: 'nestjs-testing.pdf',
             mimeType: 'application/pdf',
             sizeBytes: PDF_CONTENT.length,
-            storageKey: 'ab/12345678-1234-4234-8234-123456789abc',
+            storageKey,
             organizationId: ORGANIZATION_ID,
             uploadedById: USER_ID,
           }),
         }),
       );
+    });
+
+    it('cleans up the staged file when creating the database record fails', async () => {
+      prismaMock.document.create.mockRejectedValueOnce(new Error('Database unavailable'));
+
+      await attachPdf(
+        request(app.getHttpServer()).post('/api/documents').set('Cookie', sessionCookie),
+      ).expect(500);
+
+      expect(prismaMock.document.create).toHaveBeenCalledOnce();
+      expect(storageMock.delete).toHaveBeenCalledOnce();
+      expect(await storedFiles()).toHaveLength(0);
+    });
+
+    it.each(['before', 'after-multer', 'during'] as const)(
+      'handles disconnect %s database insertion after storage completes',
+      async (boundary) => {
+        let release: () => void = () => {};
+        let reached: () => void = () => {};
+        let insertionFinished: () => void = () => {};
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        const atBoundary = new Promise<void>((resolve) => {
+          reached = resolve;
+        });
+        const inserted = new Promise<void>((resolve) => {
+          insertionFinished = resolve;
+        });
+
+        let restoreValidation = () => {};
+
+        if (boundary === 'after-multer') {
+          const originalTransform = Reflect.get(
+            ValidationPipe.prototype,
+            'transform',
+          ) as ValidationPipe['transform'];
+          const validationSpy = vi
+            .spyOn(ValidationPipe.prototype, 'transform')
+            .mockImplementation(async function (this: ValidationPipe, value, metadata) {
+              if (metadata.type === 'body') {
+                reached();
+                await gate;
+              }
+
+              return originalTransform.call(this, value, metadata);
+            });
+          restoreValidation = () => validationSpy.mockRestore();
+        } else if (boundary === 'before') {
+          const save = storageMock.saveStream.getMockImplementation();
+          if (!save) {
+            throw new Error('Missing storage implementation');
+          }
+          storageMock.saveStream.mockImplementationOnce(async (...args) => {
+            const key = await save(...args);
+            reached();
+            await gate;
+            return key;
+          });
+        } else {
+          prismaMock.document.create.mockImplementationOnce(async () => {
+            reached();
+            await gate;
+            insertionFinished();
+            return CREATED_DOCUMENT;
+          });
+        }
+
+        await app.listen(0, '127.0.0.1');
+        const serverClosed = new Promise<void>((resolve) => {
+          app
+            .getHttpServer()
+            .once('request', (_request: IncomingMessage, response: ServerResponse) =>
+              response.once('close', resolve),
+            );
+        });
+        const pending = httpRequest(new URL('/api/documents', await app.getUrl()), {
+          method: 'POST',
+          headers: {
+            Cookie: sessionCookie,
+            'Content-Type': 'multipart/form-data; boundary=disconnect-test',
+          },
+        });
+        pending.on('error', () => {});
+        const closed = new Promise<void>((resolve) => pending.once('close', resolve));
+        pending.end(
+          '--disconnect-test\r\nContent-Disposition: form-data; name="title"\r\n\r\nTitle\r\n' +
+            '--disconnect-test\r\nContent-Disposition: form-data; name="category"\r\n\r\nDEVELOPMENT\r\n' +
+            '--disconnect-test\r\nContent-Disposition: form-data; name="file"; filename="file.pdf"\r\n\r\n' +
+            `${PDF_CONTENT.toString()}\r\n--disconnect-test--\r\n`,
+        );
+
+        try {
+          await atBoundary;
+          expect(await storedFiles()).toHaveLength(1);
+          pending.destroy();
+          await closed;
+          await serverClosed;
+        } finally {
+          release();
+          restoreValidation();
+        }
+
+        if (boundary !== 'during') {
+          await vi.waitFor(async () => expect(await storedFiles()).toHaveLength(0));
+          expect(prismaMock.document.create).not.toHaveBeenCalled();
+        } else {
+          await inserted;
+          expect(await storedFiles()).toHaveLength(1);
+        }
+      },
+    );
+
+    it('returns a server error and skips creation if the upload directory cannot be opened', async () => {
+      const blockedPath = join(uploads, 'file-in-place-of-directory');
+      await writeFile(blockedPath, 'existing content');
+      const storage = new LocalStorageService(new ConfigService({ UPLOADS_DIR: blockedPath }));
+      storageMock.saveStream.mockImplementationOnce(storage.saveStream.bind(storage));
+
+      await attachPdf(
+        request(app.getHttpServer()).post('/api/documents').set('Cookie', sessionCookie),
+      ).expect(500);
+
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(1);
+      expect(await readFile(blockedPath, 'utf8')).toBe('existing content');
+    });
+
+    it('returns a server error when the destination fails after accepting upload bytes', async () => {
+      let written = 0;
+      storageMock.saveStream.mockImplementationOnce(async (source: Readable) => {
+        const partial = join(uploads, 'partial');
+        try {
+          await pipeline(
+            source,
+            new Writable({
+              write(chunk: Buffer, _encoding, callback) {
+                void writeFile(partial, chunk).then(() => {
+                  written += chunk.length;
+                  callback(new Error('Destination write failed'));
+                }, callback);
+              },
+            }),
+          );
+        } finally {
+          await rm(partial, { force: true });
+        }
+        return 'unused';
+      });
+
+      const file = Buffer.alloc(256 * 1024, 'a');
+      PDF_CONTENT.copy(file);
+      await request(app.getHttpServer())
+        .post('/api/documents')
+        .set('Cookie', sessionCookie)
+        .field('title', CREATE_DOCUMENT_BODY.title)
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .attach('file', file, 'fixture.pdf')
+        .expect(500);
+
+      expect(written).toBeGreaterThan(0);
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
+    });
+
+    it('rejects unauthenticated uploads before opening storage', async () => {
+      await attachPdf(request(app.getHttpServer()).post('/api/documents')).expect(401);
+
+      expect(storageMock.saveStream).not.toHaveBeenCalled();
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+    });
+
+    it('cleans up a staged upload for a foreign organization', async () => {
+      await attachPdf(
+        request(app.getHttpServer())
+          .post('/api/documents')
+          .set('Cookie', sessionCookie)
+          .set('x-organization-id', SECOND_ORGANIZATION_ID),
+      ).expect(403);
+
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
+    });
+
+    it('accepts a valid file at the multipart size limit', async () => {
+      const file = Buffer.alloc(20 * 1024 * 1024);
+      PDF_CONTENT.copy(file);
+
+      await request(app.getHttpServer())
+        .post('/api/documents')
+        .set('Cookie', sessionCookie)
+        .attach('file', file, 'limit.pdf')
+        .field('title', CREATE_DOCUMENT_BODY.title)
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .expect(201);
+
+      expect(prismaMock.document.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ sizeBytes: file.length }) }),
+      );
+      expect(await storedFiles()).toHaveLength(1);
+    });
+
+    it('keeps DTO validation ahead of file content validation when the file arrives first', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/documents')
+        .set('Cookie', sessionCookie)
+        .attach('file', Buffer.from('invalid PDF'), 'invalid.pdf')
+        .field('category', CREATE_DOCUMENT_BODY.category)
+        .expect(400);
+
+      expect(response.body).toMatchObject({ code: 'VALIDATION_ERROR' });
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
+    });
+
+    it('cleans up a file when a later multipart part exceeds the file count limit', async () => {
+      await attachPdf(
+        request(app.getHttpServer()).post('/api/documents').set('Cookie', sessionCookie),
+      )
+        .attach('file', PDF_CONTENT, 'extra.pdf')
+        .expect(400);
+
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
+    });
+
+    it('rejects a truncated multipart body and cleans up the file', async () => {
+      await request(app.getHttpServer())
+        .post('/api/documents')
+        .set('Cookie', sessionCookie)
+        .set('Content-Type', 'multipart/form-data; boundary=upload-boundary')
+        .send(
+          '--upload-boundary\r\nContent-Disposition: form-data; name="file"; filename="partial.pdf"\r\n\r\n' +
+            PDF_CONTENT.toString(),
+        )
+        .expect(400);
+
+      expect(prismaMock.document.create).not.toHaveBeenCalled();
+      await vi.waitFor(async () => expect(await storedFiles()).toHaveLength(0));
     });
 
     it('should reject a request without a file', async () => {
@@ -244,7 +503,7 @@ describe('Documents HTTP integration (e2e)', () => {
         code: 'FILE_REQUIRED',
       });
 
-      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
 
@@ -265,7 +524,7 @@ describe('Documents HTTP integration (e2e)', () => {
         code: 'UNSUPPORTED_FILE_TYPE',
       });
 
-      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
 
@@ -286,7 +545,7 @@ describe('Documents HTTP integration (e2e)', () => {
         code: 'INVALID_FILE_CONTENT',
       });
 
-      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
 
@@ -309,7 +568,7 @@ describe('Documents HTTP integration (e2e)', () => {
         code: 'FILE_TOO_LARGE',
       });
 
-      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
 
@@ -333,7 +592,7 @@ describe('Documents HTTP integration (e2e)', () => {
         request(app.getHttpServer()).post('/api/documents').set('Cookie', sessionCookie),
       ).expect(400);
 
-      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
 
@@ -396,7 +655,7 @@ describe('Documents HTTP integration (e2e)', () => {
         ]),
       );
 
-      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
 
@@ -426,7 +685,7 @@ describe('Documents HTTP integration (e2e)', () => {
         ]),
       );
 
-      expect(storageMock.save).not.toHaveBeenCalled();
+      expect(await storedFiles()).toHaveLength(0);
       expect(prismaMock.document.create).not.toHaveBeenCalled();
     });
   });

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -7,9 +8,10 @@ import {
 import type { Readable } from 'node:stream';
 
 import { StorageService } from '../storage/storage.service.js';
-import { getDocumentFileMetadata } from './utils/get-document-file-metadata.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { Prisma, type DocumentCategory, type DocumentStatus } from '../generated/prisma/client.js';
+
+import type { DocumentUpload } from './document-upload.storage.js';
 
 type DocumentsModuleInfo = {
   name: string;
@@ -33,7 +35,7 @@ export type FindAllDocumentsInput = {
 export type CreateDocumentInput = {
   title: string;
   category: DocumentCategory;
-  file: Express.Multer.File;
+  upload: DocumentUpload;
   organizationId: string;
   uploadedById: string;
 };
@@ -214,48 +216,37 @@ export class DocumentsService {
   }
 
   async createDocument(input: CreateDocumentInput) {
-    const fileMetadata = getDocumentFileMetadata(input.file);
+    const { metadata, storageKey } = input.upload;
 
-    const storageKey = await this.storageService.save(input.file.buffer);
-
-    try {
-      return await this.prisma.document.create({
-        data: {
-          title: input.title,
-          category: input.category,
-          type: fileMetadata.type,
-          fileName: fileMetadata.fileName,
-          mimeType: fileMetadata.mimeType,
-          sizeBytes: fileMetadata.sizeBytes,
-          storageKey,
-          organizationId: input.organizationId,
-          uploadedById: input.uploadedById,
-        },
-        select: {
-          id: true,
-          title: true,
-          category: true,
-          type: true,
-          status: true,
-          fileName: true,
-          mimeType: true,
-          sizeBytes: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      });
-    } catch (error) {
-      try {
-        await this.storageService.delete(storageKey);
-      } catch (cleanupError) {
-        this.logger.error(
-          `Failed to clean up uploaded file: ${storageKey}`,
-          cleanupError instanceof Error ? cleanupError.stack : undefined,
-        );
-      }
-
-      throw error;
+    if (metadata instanceof BadRequestException) {
+      throw metadata;
     }
+
+    return this.prisma.document.create({
+      data: {
+        title: input.title,
+        category: input.category,
+        type: metadata.type,
+        fileName: metadata.fileName,
+        mimeType: metadata.mimeType,
+        sizeBytes: metadata.sizeBytes,
+        storageKey,
+        organizationId: input.organizationId,
+        uploadedById: input.uploadedById,
+      },
+      select: {
+        id: true,
+        title: true,
+        category: true,
+        type: true,
+        status: true,
+        fileName: true,
+        mimeType: true,
+        sizeBytes: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
   }
 
   async updateDocument(id: string, organizationId: string, input: UpdateDocumentInput) {

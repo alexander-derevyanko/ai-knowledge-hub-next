@@ -12,12 +12,14 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   StreamableFile,
   UseGuards,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Request } from 'express';
 
 import { AuthGuard } from '../auth/guards/auth.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
@@ -26,6 +28,8 @@ import type { AuthenticatedUser } from '../auth/types/authenticated-user.type.js
 
 import { DocumentsService } from './documents.service.js';
 import type { FindAllDocumentsInput, UpdateDocumentInput } from './documents.service.js';
+import { DocumentUploadCleanupInterceptor } from './document-upload-cleanup.interceptor.js';
+import type { UploadedDocument } from './document-upload.storage.js';
 
 import { CreateDocumentDto } from './dto/create-document.dto.js';
 import { UpdateDocumentDto } from './dto/update-document.dto.js';
@@ -100,6 +104,7 @@ export class DocumentsController {
 
   @Post()
   @UseInterceptors(
+    DocumentUploadCleanupInterceptor,
     FileInterceptor('file', {
       limits: {
         fileSize: MAX_FILE_SIZE,
@@ -110,9 +115,10 @@ export class DocumentsController {
     }),
   )
   createDocument(
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFile() file: UploadedDocument | undefined,
     @Body() dto: CreateDocumentDto,
     @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
     @Headers('x-organization-id') requestedOrganizationId?: string,
   ) {
     if (!file) {
@@ -124,10 +130,14 @@ export class DocumentsController {
 
     const organizationId = resolveOrganizationId(user, requestedOrganizationId);
 
+    if (request.res?.destroyed || (request.destroyed && !request.complete)) {
+      throw new BadRequestException('Request aborted');
+    }
+
     return this.documentsService.createDocument({
       title: dto.title,
       category: dto.category,
-      file,
+      upload: file.upload,
       organizationId,
       uploadedById: user.id,
     });

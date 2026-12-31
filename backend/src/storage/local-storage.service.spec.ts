@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import type { Readable } from 'node:stream';
+import { PassThrough, type Readable } from 'node:stream';
 
 import { LocalStorageService } from './local-storage.service.js';
 
@@ -47,6 +47,50 @@ describe('LocalStorageService', () => {
 
       expect(savedContent).toEqual(content);
     });
+  });
+
+  describe('saveStream', () => {
+    it.each(['source error', 'cancellation'])(
+      'removes a partial file after %s',
+      async (failure) => {
+        const source = new PassThrough();
+        const controller = new AbortController();
+        const saved = service.saveStream(source, controller.signal);
+        // Register a rejection handler before inducing the failure.
+        const result = saved.catch((error: unknown) => error);
+        const bytes = Buffer.from('partial document');
+        source.write(bytes);
+
+        try {
+          await vi.waitFor(async () => {
+            const entries = await readdir(uploadsDirectory, {
+              recursive: true,
+              withFileTypes: true,
+            });
+            const file = entries.find((entry) => entry.isFile());
+            expect(file).toBeDefined();
+            if (!file) {
+              return;
+            }
+            expect((await stat(join(file.parentPath, file.name))).size).toBe(bytes.length);
+          });
+
+          const error = new Error('Source failed');
+          if (failure === 'source error') {
+            source.destroy(error);
+            expect(await result).toBe(error);
+          } else {
+            controller.abort();
+            expect(await result).toMatchObject({ name: 'AbortError' });
+          }
+          const entries = await readdir(uploadsDirectory, { recursive: true, withFileTypes: true });
+          expect(entries.some((entry) => entry.isFile())).toBe(false);
+        } finally {
+          source.destroy();
+          await result;
+        }
+      },
+    );
   });
 
   describe('read', () => {
