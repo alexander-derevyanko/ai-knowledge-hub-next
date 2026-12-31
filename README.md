@@ -384,6 +384,10 @@ Run frontend commands from the repository root.
 
 Backend commands are documented in the [Backend README](backend/README.md).
 
+Pre-commit checks use both applications' installed dependencies: staged frontend
+files run through Prettier and ESLint, while staged backend files use backend
+Prettier and type-aware Oxlint.
+
 ## Testing and Verification
 
 The project uses static analysis, automated backend tests, and manual functional verification.
@@ -416,7 +420,7 @@ Backend testing includes unit tests and HTTP integration tests. External infrast
 
 GitHub Actions runs independent frontend, backend, and container jobs on pull requests targeting `main` and pushes to `main`. The frontend and backend jobs use Node.js 24.21.0 with npm 11.19.0 and install locked dependencies with `npm ci`. Application container images use Node.js 24.24.0 with bundled npm 11.21.3 and apply the available targeted Debian security updates during the image build.
 
-The frontend job runs lint, typecheck, and a production build. The build receives a non-secret placeholder `BACKEND_API_URL`. The backend job generates Prisma Client, then runs lint, typecheck, unit tests, HTTP integration tests, and a production build. It uses a non-secret placeholder `DATABASE_URL` for Prisma generation. Unit tests and HTTP integration tests use mocks for PostgreSQL and Redis; the integration tests start an in-process NestJS test application, so CI does not require live PostgreSQL, Redis, or a separately running NestJS service. These checks do not validate connections to live infrastructure.
+The frontend job runs lint, formatting checks, typecheck, and a production build. The build receives a non-secret placeholder `BACKEND_API_URL`. The backend job generates Prisma Client, then runs lint, formatting checks, typecheck, unit tests, HTTP integration tests, and a production build. It uses a non-secret placeholder `DATABASE_URL` for Prisma generation. Unit tests and HTTP integration tests use mocks for PostgreSQL and Redis; the integration tests start an in-process NestJS test application, so CI does not require live PostgreSQL, Redis, or a separately running NestJS service. These checks do not validate connections to live infrastructure.
 
 The container job builds the frontend, backend, and migration images, then starts the base Compose stack with disposable credentials and isolated project resources. It verifies migration completion, service health, and the frontend HTTP response. On failure it collects Compose status and logs, and it always attempts to remove the project's containers and volumes.
 
