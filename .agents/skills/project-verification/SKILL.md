@@ -14,7 +14,7 @@ description: 'Choose, run, troubleshoot, and report scoped AI Knowledge Hub appl
 
 ## Verification Strategy
 
-Use targeted checks during development and sufficient verification before reporting task completion. Choose coverage by affected behavior and risk, including failure paths and integration boundaries; workflow level does not waive mandatory checks. After a correction, rerun affected checks and revisit only review findings impacted by the correction unless new evidence warrants broader verification.
+Use targeted checks during development and sufficient verification before reporting task completion. Choose coverage by affected behavior and risk, including failure paths and integration boundaries; workflow level does not waive mandatory checks. Avoid unnecessary local duplication of hosted CI while preserving mandatory local checks and test isolation. After a correction, rerun affected checks and revisit only review findings impacted by the correction unless new evidence warrants broader verification.
 
 Select checks based on the affected behavior:
 
@@ -84,7 +84,7 @@ Treat `test` as unit tests and `test:e2e` as HTTP integration tests, not full en
 - Treat exit code `0` as successful and any nonzero exit code as unsuccessful.
 - Do not use lint `--quiet`, Vitest `--silent`, or output-filtering pipelines.
 - Do not suppress expected NestJS error logs from negative HTTP integration tests.
-- Investigate failures within the approved task scope and rerun affected checks after corrections.
+- Diagnose failures before expanding verification; investigate within the approved task scope and rerun affected checks after corrections.
 - Report missing prerequisites or permission restrictions as blockers rather than bypassing them.
 
 ## Report Results
