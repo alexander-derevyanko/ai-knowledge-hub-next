@@ -1,4 +1,8 @@
 .page {
+  display: flex;
+  flex-direction: column;
+  min-height: 480px;
+  height: min(80vh, 900px);
   max-width: 1120px;
   margin: 22px auto 48px;
   border: 1px solid var(--pilot-border);
@@ -7,6 +11,7 @@
   color: var(--pilot-text);
 }
 .header {
+  flex-shrink: 0;
   display: flex;
   gap: 16px;
   align-items: center;
@@ -25,7 +30,9 @@
   line-height: 1.5;
 }
 .messages {
-  min-height: 320px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -85,6 +92,7 @@
   cursor: pointer;
 }
 .footer {
+  flex-shrink: 0;
   padding: 20px 24px 24px;
   border-top: 1px solid var(--pilot-border);
 }
@@ -138,23 +146,4 @@
   .footer {
     padding: 16px;
   }
-  .messages {
-    min-height: 240px;
-  }
-}
-
-.page {
-  display: flex;
-  flex-direction: column;
-  min-height: 480px;
-  height: min(80vh, 900px);
-}
-.messages {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-.header,
-.footer {
-  flex-shrink: 0;
 }

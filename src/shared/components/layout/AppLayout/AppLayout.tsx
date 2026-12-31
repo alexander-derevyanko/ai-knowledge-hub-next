@@ -1,7 +1,9 @@
+import type { UserIdentity } from '@/features/auth/types/auth';
+
 import Sidebar from '../Sidebar/Sidebar';
 import styles from './AppLayout.module.css';
 
-type AppLayoutProps = { children: React.ReactNode; user: { name: string; email: string } };
+type AppLayoutProps = { children: React.ReactNode; user: UserIdentity };
 
 export default function AppLayout({ children, user }: AppLayoutProps) {
   return (

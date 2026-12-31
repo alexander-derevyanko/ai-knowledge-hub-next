@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { BookOpen, LayoutDashboard, Menu, MessageSquare, X } from 'lucide-react';
 
+import type { UserIdentity } from '@/features/auth/types/auth';
 import UserMenu from '@/shared/components/ui/UserMenu/UserMenu';
 import styles from './Sidebar.module.css';
 
@@ -15,9 +16,7 @@ const navigation = [
   { name: 'AI Chat', path: '/chat', icon: MessageSquare },
 ];
 
-type Identity = { name: string; email: string };
-
-function SidebarContent({ user, onNavigate }: { user: Identity; onNavigate?: () => void }) {
+function SidebarContent({ user, onNavigate }: { user: UserIdentity; onNavigate?: () => void }) {
   const pathname = usePathname();
 
   return (
@@ -53,7 +52,7 @@ function SidebarContent({ user, onNavigate }: { user: Identity; onNavigate?: () 
   );
 }
 
-export default function Sidebar({ user }: { user: Identity }) {
+export default function Sidebar({ user }: { user: UserIdentity }) {
   const [open, setOpen] = useState(false);
 
   return (

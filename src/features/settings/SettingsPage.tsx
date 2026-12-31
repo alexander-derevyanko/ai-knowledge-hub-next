@@ -1,10 +1,17 @@
+import { redirect } from 'next/navigation';
+
 import { getCurrentUser } from '@/features/auth/lib/current-user';
+
 import Appearance from './Appearance';
 import styles from './SettingsPage.module.css';
 
 export default async function SettingsPage() {
   const user = await getCurrentUser();
-  if (!user) return null;
+
+  if (!user) {
+    redirect('/login');
+  }
+
   return (
     <div className={styles.page} data-pilot>
       <header>

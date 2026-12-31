@@ -1,4 +1,5 @@
 import { Bot } from 'lucide-react';
+
 import ChatClient from './components/ChatClient/ChatClient';
 import styles from './ChatPage.module.css';
 

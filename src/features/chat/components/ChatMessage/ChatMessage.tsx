@@ -1,15 +1,17 @@
 import { FileText } from 'lucide-react';
+
 import type { ChatMessageItem } from '../../types/chat';
 import styles from '../../ChatPage.module.css';
 
-interface Props {
+interface ChatMessageProps {
   message: ChatMessageItem;
-  isLoading: boolean;
-  retry?: () => void;
+  retry: () => void;
   retryDisabled?: boolean;
 }
-export default function ChatMessage({ message, retry, retryDisabled }: Props) {
+
+export default function ChatMessage({ message, retry, retryDisabled }: ChatMessageProps) {
   const isUser = message.sender === 'user';
+
   return (
     <article className={styles.message}>
       <strong>{isUser ? 'You' : 'Assistant · Demo'}</strong>
@@ -36,7 +38,7 @@ export default function ChatMessage({ message, retry, retryDisabled }: Props) {
         {message.hasError && (
           <div role="alert">
             <p>Something went wrong. Please try again.</p>
-            <button type="button" onClick={retry} disabled={!retry || retryDisabled}>
+            <button type="button" onClick={retry} disabled={retryDisabled}>
               Try again
             </button>
           </div>

@@ -3,14 +3,16 @@
 import { useSyncExternalStore } from 'react';
 import { useTheme } from 'next-themes';
 
+import styles from './SettingsPage.module.css';
+
 const subscribe = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
-import styles from './SettingsPage.module.css';
 
 export default function Appearance() {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
+
   return (
     <div className={styles.options} role="group" aria-label="Appearance">
       {['light', 'dark', 'system'].map((option) => (

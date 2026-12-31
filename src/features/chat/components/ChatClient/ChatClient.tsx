@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
+
 import { useChat } from '../../hooks/useChat';
 import ChatMessage from '../ChatMessage/ChatMessage';
 import styles from '../../ChatPage.module.css';
@@ -12,21 +13,34 @@ export default function ChatClient() {
   const input = useRef<HTMLInputElement>(null);
   const conversation = useRef<HTMLElement>(null);
   const pinnedToBottom = useRef(true);
+
   useEffect(() => {
     const element = conversation.current;
-    if (element && pinnedToBottom.current) element.scrollTop = element.scrollHeight;
+
+    if (element && pinnedToBottom.current) {
+      element.scrollTop = element.scrollHeight;
+    }
   }, [messages, isLoading]);
+
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     const question = inputValue.trim();
-    if (!question || isLoading) return;
+
+    if (!question || isLoading) {
+      return;
+    }
+
+    pinnedToBottom.current = true;
     setInputValue('');
     await sendMessage(question);
   };
+
   return (
     <>
       <section
         ref={conversation}
+        tabIndex={0}
         onScroll={(event) => {
           const element = event.currentTarget;
           pinnedToBottom.current =
@@ -47,7 +61,6 @@ export default function ChatClient() {
           <ChatMessage
             key={message.id}
             message={message}
-            isLoading={false}
             retry={() => {
               input.current?.focus();
               void retryMessage(message.id);

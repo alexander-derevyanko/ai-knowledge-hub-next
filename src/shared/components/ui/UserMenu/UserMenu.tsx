@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { ChevronUp, Moon, Sun } from 'lucide-react';
 
+import type { UserIdentity } from '@/features/auth/types/auth';
 import LogoutButton from '@/features/auth/components/LogoutButton/LogoutButton';
 import styles from './UserMenu.module.css';
 
@@ -12,7 +13,7 @@ export default function UserMenu({
   user,
   onNavigate,
 }: {
-  user: { name: string; email: string };
+  user: UserIdentity;
   onNavigate?: () => void;
 }) {
   const [open, setOpen] = useState(false);
