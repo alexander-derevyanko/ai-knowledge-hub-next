@@ -5,10 +5,17 @@ import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { ChevronUp, Moon, Sun } from 'lucide-react';
 
+import type { UserIdentity } from '@/features/auth/types/auth';
 import LogoutButton from '@/features/auth/components/LogoutButton/LogoutButton';
 import styles from './UserMenu.module.css';
 
-export default function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
+export default function UserMenu({
+  user,
+  onNavigate,
+}: {
+  user: UserIdentity;
+  onNavigate?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -50,15 +57,17 @@ export default function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
       >
-        <span className={styles.avatar}>A</span>
-        <span className={styles.name}>Alex</span>
+        <span className={styles.avatar} aria-hidden="true">
+          {user.name.trim().charAt(0).toUpperCase() || user.email.charAt(0).toUpperCase()}
+        </span>
+        <span className={styles.name}>{user.name}</span>
         <ChevronUp size={16} aria-hidden="true" />
       </button>
       {open && (
         <div id={panelId} className={styles.panel}>
           <div className={styles.profile}>
-            <strong>Alex</strong>
-            <span>alex@example.com</span>
+            <strong>{user.name}</strong>
+            <span>{user.email}</span>
           </div>
           <div className={styles.label}>Appearance</div>
           <div className={styles.appearance} role="group" aria-label="Appearance">

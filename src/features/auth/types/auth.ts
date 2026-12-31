@@ -18,6 +18,8 @@ export interface User {
   memberships: OrganizationMembership[];
 }
 
+export type UserIdentity = Pick<User, 'name' | 'email'>;
+
 export interface RegisterCredentials {
   name: string;
   email: string;

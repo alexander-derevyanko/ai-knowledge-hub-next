@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import type { ChatMessageItem } from '../types/chat';
+import { useRef, useState } from 'react';
+
 import { mockChatService } from '../services/mockChatService';
+import type { ChatMessageItem } from '../types/chat';
 
 export const useChat = () => {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const requestInFlight = useRef(false);
 
   const requestAIResponse = async (newMessage: ChatMessageItem) => {
     setIsLoading(true);
@@ -34,6 +36,7 @@ export const useChat = () => {
         ),
       );
     } finally {
+      requestInFlight.current = false;
       setIsLoading(false);
     }
   };
@@ -41,9 +44,11 @@ export const useChat = () => {
   const sendMessage = async (content: string) => {
     const question = content.trim();
 
-    if (!question || isLoading) {
+    if (!question || requestInFlight.current) {
       return;
     }
+
+    requestInFlight.current = true;
 
     const message: ChatMessageItem = {
       id: crypto.randomUUID(),
@@ -58,7 +63,7 @@ export const useChat = () => {
   };
 
   const retryMessage = async (messageId: string) => {
-    if (isLoading) {
+    if (requestInFlight.current) {
       return;
     }
 
@@ -67,6 +72,8 @@ export const useChat = () => {
     if (!message || !message.hasError) {
       return;
     }
+
+    requestInFlight.current = true;
 
     setMessages((prev) =>
       prev.map((item) => (item.id === messageId ? { ...item, hasError: false } : item)),

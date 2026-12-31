@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { BookOpen, LayoutDashboard, Menu, MessageSquare, X } from 'lucide-react';
 
+import type { UserIdentity } from '@/features/auth/types/auth';
 import UserMenu from '@/shared/components/ui/UserMenu/UserMenu';
 import styles from './Sidebar.module.css';
 
@@ -15,7 +16,7 @@ const navigation = [
   { name: 'AI Chat', path: '/chat', icon: MessageSquare },
 ];
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({ user, onNavigate }: { user: UserIdentity; onNavigate?: () => void }) {
   const pathname = usePathname();
 
   return (
@@ -45,19 +46,19 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </nav>
       <div className={styles.footer}>
-        <UserMenu onNavigate={onNavigate} />
+        <UserMenu user={user} onNavigate={onNavigate} />
       </div>
     </>
   );
 }
 
-export default function Sidebar() {
+export default function Sidebar({ user }: { user: UserIdentity }) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
       <aside className={styles.sidebar} data-pilot>
-        <SidebarContent />
+        <SidebarContent user={user} />
       </aside>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Trigger className={styles.menuButton} aria-label="Open navigation">
@@ -81,7 +82,7 @@ export default function Sidebar() {
             <Dialog.Description className={styles.srOnly}>
               Choose a workspace page.
             </Dialog.Description>
-            <SidebarContent onNavigate={() => setOpen(false)} />
+            <SidebarContent user={user} onNavigate={() => setOpen(false)} />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

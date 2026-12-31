@@ -58,9 +58,6 @@
   color: var(--pilot-muted);
   font-size: 12px;
 }
-.profile span {
-  overflow-wrap: anywhere;
-}
 .label {
   display: block;
   margin: 0 4px 6px;
@@ -119,4 +116,11 @@
 }
 .logout :global(button:hover) {
   background: var(--pilot-accent-soft);
+}
+
+.name,
+.profile strong,
+.profile span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
