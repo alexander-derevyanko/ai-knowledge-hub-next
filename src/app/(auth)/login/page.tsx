@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 
 import LoginForm from '@/features/auth/components/LoginForm/LoginForm';
+import AuthSkeleton from '@/features/auth/components/AuthForm/AuthSkeleton';
 import { getCurrentUser } from '@/features/auth/lib/current-user';
 
 async function LoginPageContent() {
@@ -16,7 +17,7 @@ async function LoginPageContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div role="status">Loading...</div>}>
+    <Suspense fallback={<AuthSkeleton />}>
       <LoginPageContent />
     </Suspense>
   );

@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 
 import RegisterForm from '@/features/auth/components/RegisterForm/RegisterForm';
+import AuthSkeleton from '@/features/auth/components/AuthForm/AuthSkeleton';
 import { getCurrentUser } from '@/features/auth/lib/current-user';
 
 async function RegisterPageContent() {
@@ -16,7 +17,7 @@ async function RegisterPageContent() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div role="status">Loading...</div>}>
+    <Suspense fallback={<AuthSkeleton />}>
       <RegisterPageContent />
     </Suspense>
   );
