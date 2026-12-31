@@ -45,7 +45,9 @@ describe('Real providers', () => {
       .attach('file', FILE_CONTENT, { filename: 'fixture.pdf', contentType: 'application/pdf' })
       .expect(201);
     const uploads = process.env.UPLOADS_DIR;
-    if (!uploads) throw new Error('Missing isolated upload directory');
+    if (!uploads) {
+      throw new Error('Missing isolated upload directory');
+    }
     const files = await readdir(uploads, { recursive: true, withFileTypes: true });
     const storedFiles = files.filter((entry) => entry.isFile());
     expect(storedFiles).toHaveLength(1);

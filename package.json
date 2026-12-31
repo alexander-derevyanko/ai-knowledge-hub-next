@@ -15,7 +15,7 @@
     "test:frontend:e2e": "node backend/test/real/run.mjs --frontend"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx}": [
+    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
       "prettier --write",
       "eslint --fix"
     ],

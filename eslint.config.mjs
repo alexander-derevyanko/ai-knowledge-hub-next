@@ -10,6 +10,14 @@ const eslintConfig = defineConfig([
 
   prettier,
 
+  {
+    rules: {
+      curly: ['error', 'all'],
+      'object-shorthand': ['error', 'always'],
+      'no-else-return': 'error',
+    },
+  },
+
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

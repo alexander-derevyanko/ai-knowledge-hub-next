@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 
 export async function launchBrowser(directory) {
-  if (tmpdir() !== directory) throw new Error('Chromium temporary directory is outside the run');
+  if (tmpdir() !== directory) {
+    throw new Error('Chromium temporary directory is outside the run');
+  }
   mkdirSync(directory, { mode: 0o700 });
   const { chromium } = await import('@playwright/test');
   return chromium.launchServer({
@@ -23,7 +25,9 @@ export async function closeBrowser(browser, directory) {
         process.kill(-pid, signal);
         return true;
       } catch (error) {
-        if (error.code !== 'ESRCH') throw error;
+        if (error.code !== 'ESRCH') {
+          throw error;
+        }
         return false;
       }
     };
@@ -49,6 +53,10 @@ export async function closeBrowser(browser, directory) {
     }
   }
   rmSync(directory, { force: true, recursive: true });
-  if (existsSync(directory)) throw new Error(`Browser temporary files remain at ${directory}`);
-  if (browser) console.log('Chromium process group terminated and temporary profiles removed');
+  if (existsSync(directory)) {
+    throw new Error(`Browser temporary files remain at ${directory}`);
+  }
+  if (browser) {
+    console.log('Chromium process group terminated and temporary profiles removed');
+  }
 }

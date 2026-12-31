@@ -29,7 +29,9 @@ describe('Real infrastructure integration', () => {
     storage = app.get(StorageService);
   });
   afterEach(async () => {
-    for (const key of storageKeys) await storage.delete(key);
+    for (const key of storageKeys) {
+      await storage.delete(key);
+    }
     storageKeys.length = 0;
     await prisma.document.deleteMany({ where: { id: { in: documentIds } } });
     documentIds.length = 0;
@@ -74,7 +76,9 @@ describe('Real infrastructure integration', () => {
     const id = response.body.id as string;
     documentIds.push(id);
     const document = await prisma.document.findUniqueOrThrow({ where: { id } });
-    if (!document.storageKey) throw new Error('Missing storage key');
+    if (!document.storageKey) {
+      throw new Error('Missing storage key');
+    }
     storageKeys.push(document.storageKey);
     return id;
   }
@@ -84,8 +88,9 @@ describe('Real infrastructure integration', () => {
     const ownId = await upload(other.cookie, 'Own document');
     const foreignId = await upload(owner.cookie, 'Foreign document');
     const before = await prisma.document.findUniqueOrThrow({ where: { id: foreignId } });
-    if (!before.storageKey || !process.env.UPLOADS_DIR)
+    if (!before.storageKey || !process.env.UPLOADS_DIR) {
       throw new Error('Missing isolated file path');
+    }
     const path = join(process.env.UPLOADS_DIR, before.storageKey);
     expect(await readFile(path)).toEqual(CONTENT);
     const list = await request(app.getHttpServer())
@@ -245,8 +250,9 @@ describe('Real infrastructure integration', () => {
     const owner = await register();
     const id = await upload(owner.cookie, 'Missing file');
     const before = await prisma.document.findUniqueOrThrow({ where: { id } });
-    if (!before.storageKey || !process.env.UPLOADS_DIR)
+    if (!before.storageKey || !process.env.UPLOADS_DIR) {
       throw new Error('Missing isolated file path');
+    }
     await unlink(join(process.env.UPLOADS_DIR, before.storageKey));
     const response = await request(app.getHttpServer())
       .get(`/api/documents/${id}/file`)

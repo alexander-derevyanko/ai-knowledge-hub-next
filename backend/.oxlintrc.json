@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "rules": {
+    "curly": ["error", "all"],
+    "object-shorthand": "error",
+    "no-else-return": "error",
     "typescript/no-explicit-any": "off",
     "typescript/no-floating-promises": "error"
   },

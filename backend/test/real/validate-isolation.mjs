@@ -31,7 +31,9 @@ export async function inspectServices(docker, context) {
   const containers = [];
   for (const [index, { name, target }] of SERVICES.entries()) {
     const id = ids[index];
-    if (!/^[a-f0-9]{64}$/.test(id)) throw new Error(`Invalid ${name} container ID`);
+    if (!/^[a-f0-9]{64}$/.test(id)) {
+      throw new Error(`Invalid ${name} container ID`);
+    }
     const [container] = JSON.parse(await docker(['container', 'inspect', id]));
     const labels = container.Config.Labels;
     const [mount] = container.Mounts;
@@ -50,7 +52,9 @@ export async function inspectServices(docker, context) {
     }
     const [volume] = JSON.parse(await docker(['volume', 'inspect', mount.Name]));
     verifyVolume(volume, context, name);
-    if (mount.Source !== volume.Mountpoint) throw new Error(`Unexpected ${name} mount source`);
+    if (mount.Source !== volume.Mountpoint) {
+      throw new Error(`Unexpected ${name} mount source`);
+    }
     containers.push(container);
   }
   return containers;
@@ -81,7 +85,9 @@ export function serviceUrls(containers, password) {
 export async function validateIsolation() {
   try {
     const { AKH_TEST_CONTEXT: file, UPLOADS_DIR: uploads } = process.env;
-    if (!file || realpathSync(file) !== file) throw new Error('Missing runner context');
+    if (!file || realpathSync(file) !== file) {
+      throw new Error('Missing runner context');
+    }
     const context = JSON.parse(readFileSync(file, 'utf8'));
     const { project, owner, dir, pid, endpoint, password } = context;
     if (

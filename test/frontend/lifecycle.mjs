@@ -53,8 +53,9 @@ export async function runFrontend({ root, backend, context, env, run, cancellati
     });
     children.push(child);
     child.once('exit', (code, exitSignal) => {
-      if (!stopping)
+      if (!stopping) {
         cancellation.abort(new Error(`${script} exited unexpectedly: ${exitSignal ?? code}`));
+      }
     });
     const port = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => finish(new Error(`${script} startup timed out`)), 120000);
@@ -65,8 +66,11 @@ export async function runFrontend({ root, backend, context, env, run, cancellati
         child.removeListener('message', message);
         child.removeListener('exit', exit);
         child.removeListener('error', finish);
-        if (error) reject(error);
-        else resolve(value);
+        if (error) {
+          reject(error);
+        } else {
+          resolve(value);
+        }
       };
       const message = (value) =>
         Number.isInteger(value?.port) && value.port > 0 && finish(null, value.port);
@@ -87,7 +91,9 @@ export async function runFrontend({ root, backend, context, env, run, cancellati
     const health = await fetch(`http://127.0.0.1:${backendPort}/api/health/ready`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
     });
-    if (!health.ok) throw new Error(`Backend readiness failed: ${health.status}`);
+    if (!health.ok) {
+      throw new Error(`Backend readiness failed: ${health.status}`);
+    }
     const frontendPort = await start('test/frontend/server.mjs', {
       AKH_FRONTEND_DIR: frontend,
       BACKEND_API_URL: `http://127.0.0.1:${backendPort}/api`,
@@ -96,7 +102,9 @@ export async function runFrontend({ root, backend, context, env, run, cancellati
     const response = await fetch(`http://127.0.0.1:${frontendPort}/api/documents`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
     });
-    if (response.status !== 401) throw new Error(`Frontend readiness failed: ${response.status}`);
+    if (response.status !== 401) {
+      throw new Error(`Frontend readiness failed: ${response.status}`);
+    }
     signal.throwIfAborted();
     // os.tmpdir() uses the native environment on macOS, while Playwright reads process.env.
     inheritedEnv.TMPDIR = browserDirectory;
@@ -140,29 +148,46 @@ export async function runFrontend({ root, backend, context, env, run, cancellati
       errors.push(error);
     } finally {
       process.env = inheritedEnv;
-      if (inheritedTempDir === undefined) delete process.env.TMPDIR;
-      else process.env.TMPDIR = inheritedTempDir;
+      if (inheritedTempDir === undefined) {
+        delete process.env.TMPDIR;
+      } else {
+        process.env.TMPDIR = inheritedTempDir;
+      }
     }
     for (const child of children.reverse()) {
-      if (!child.pid) continue;
+      if (!child.pid) {
+        continue;
+      }
       try {
         const kill = (sig) => {
           try {
             process.kill(-child.pid, sig);
             return true;
           } catch (error) {
-            if (error.code === 'ESRCH') return false;
-            if (error.code === 'EPERM' && sig === 0) return true;
+            if (error.code === 'ESRCH') {
+              return false;
+            }
+            if (error.code === 'EPERM' && sig === 0) {
+              return true;
+            }
             throw error;
           }
         };
         kill('SIGTERM');
         const deadline = Date.now() + 2000;
-        while (kill(0) && Date.now() < deadline) await delay(25);
-        if (kill(0)) kill('SIGKILL');
+        while (kill(0) && Date.now() < deadline) {
+          await delay(25);
+        }
+        if (kill(0)) {
+          kill('SIGKILL');
+        }
         const finalDeadline = Date.now() + 3000;
-        while (kill(0) && Date.now() < finalDeadline) await delay(25);
-        if (kill(0)) throw new Error(`Process group ${child.pid} survived cleanup`);
+        while (kill(0) && Date.now() < finalDeadline) {
+          await delay(25);
+        }
+        if (kill(0)) {
+          throw new Error(`Process group ${child.pid} survived cleanup`);
+        }
       } catch (error) {
         errors.push(new Error(`Process group ${child.pid} cleanup failed`, { cause: error }));
       }
@@ -180,8 +205,11 @@ export async function runFrontend({ root, backend, context, env, run, cancellati
     }
     if (errors.length) {
       const cleanupError = new AggregateError(errors, 'Application cleanup failed');
-      if (primaryFailure) console.error(cleanupError);
-      else throw cleanupError;
+      if (primaryFailure) {
+        console.error(cleanupError);
+      } else {
+        throw cleanupError;
+      }
     } else {
       console.log('Application process groups terminated and ports released');
     }
