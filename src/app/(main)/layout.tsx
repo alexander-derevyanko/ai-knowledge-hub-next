@@ -12,7 +12,7 @@ async function ProtectedLayoutContent({ children }: { children: React.ReactNode 
     redirect('/login');
   }
 
-  return <AppLayout>{children}</AppLayout>;
+  return <AppLayout user={{ name: user.name, email: user.email }}>{children}</AppLayout>;
 }
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {

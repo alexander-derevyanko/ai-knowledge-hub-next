@@ -1,15 +1,15 @@
 import Sidebar from '../Sidebar/Sidebar';
 import styles from './AppLayout.module.css';
 
-type AppLayoutProps = { children: React.ReactNode };
+type AppLayoutProps = { children: React.ReactNode; user: { name: string; email: string } };
 
-export default function AppLayout({ children }: AppLayoutProps) {
+export default function AppLayout({ children, user }: AppLayoutProps) {
   return (
     <div className={styles.shell}>
       <a className={styles.skip} href="#main-content">
         Skip to content
       </a>
-      <Sidebar />
+      <Sidebar user={user} />
       <main id="main-content" className={styles.main}>
         {children}
       </main>

@@ -120,3 +120,10 @@
 .logout :global(button:hover) {
   background: var(--pilot-accent-soft);
 }
+
+.name,
+.profile strong,
+.profile span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

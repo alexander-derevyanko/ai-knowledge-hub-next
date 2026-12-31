@@ -22,9 +22,9 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('button', { name: 'A Alex' }).click();
+  await page.getByRole('button', { name: 'Pilot User' }).click();
   await page.getByRole('button', { name: 'Light appearance' }).click();
-  await page.getByRole('button', { name: 'A Alex' }).click();
+  await page.getByRole('button', { name: 'Pilot User' }).click();
 
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -34,13 +34,13 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
     await page.screenshot({ path: testInfo.outputPath(`dashboard-light-${width}.png`) });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('button', { name: 'A Alex' }).click();
+  await page.getByRole('button', { name: 'Pilot User' }).click();
   await page.getByRole('button', { name: 'Dark appearance' }).click();
   await expect(page.getByRole('button', { name: 'Dark appearance' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await page.getByRole('button', { name: 'A Alex' }).click();
+  await page.getByRole('button', { name: 'Pilot User' }).click();
   await expect(page.locator('.document-card').first()).toHaveCSS(
     'background-color',
     'rgb(31, 41, 55)',
@@ -78,7 +78,7 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
       .poll(() => dialog.evaluate((node) => node.contains(document.activeElement)))
       .toBe(true);
   }
-  const account = dialog.getByRole('button', { name: 'A Alex' });
+  const account = dialog.getByRole('button', { name: 'Pilot User' });
   await account.click();
   await dialog.getByRole('button', { name: 'System' }).focus();
   await page.keyboard.press('Escape');
@@ -93,7 +93,7 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
   await expect(page).toHaveURL(/\/documents/);
   await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: 'Open navigation' }).click();
-  await page.getByRole('button', { name: 'A Alex' }).click();
+  await page.getByRole('button', { name: 'Pilot User' }).click();
   await page.getByRole('button', { name: 'Dark appearance' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
@@ -125,7 +125,7 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
   await page.getByRole('link', { name: 'Pilot mobile document' }).click();
   await expect(page.getByRole('heading', { name: 'Pilot mobile document' })).toBeVisible();
   await page.getByRole('button', { name: 'Open navigation' }).click();
-  await page.getByRole('button', { name: 'A Alex' }).click();
+  await page.getByRole('button', { name: 'Pilot User' }).click();
   await page.getByRole('button', { name: 'System' }).click();
   await expect(page.getByRole('button', { name: 'System' })).toHaveAttribute(
     'aria-pressed',

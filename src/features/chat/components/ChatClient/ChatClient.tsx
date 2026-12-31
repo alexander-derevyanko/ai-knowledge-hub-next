@@ -1,89 +1,81 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Send } from 'lucide-react';
 import { useChat } from '../../hooks/useChat';
 import ChatMessage from '../ChatMessage/ChatMessage';
-
-import './ChatClient.css';
+import styles from '../../ChatPage.module.css';
 
 export default function ChatClient() {
   const { messages, isLoading, sendMessage, retryMessage } = useChat();
-
   const [inputValue, setInputValue] = useState('');
-
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
+  const input = useRef<HTMLInputElement>(null);
+  const conversation = useRef<HTMLElement>(null);
+  const pinnedToBottom = useRef(true);
+  useEffect(() => {
+    const element = conversation.current;
+    if (element && pinnedToBottom.current) element.scrollTop = element.scrollHeight;
+  }, [messages, isLoading]);
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
     const question = inputValue.trim();
-
-    if (!question || isLoading) {
-      return;
-    }
-
+    if (!question || isLoading) return;
     setInputValue('');
-
     await sendMessage(question);
   };
-
   return (
     <>
-      <section className="chat-page__chat" aria-label="Chat interface">
-        <div className="chat-page__messages">
-          {messages.map((message) => (
-            <ChatMessage
-              key={message.id}
-              message={message}
-              isLoading={false}
-              retry={() => retryMessage(message.id)}
-            />
-          ))}
-
-          {isLoading && (
-            <ChatMessage
-              key="assistant-loading"
-              message={{
-                id: 'assistant-loading',
-                content: '',
-                sender: 'assistant',
-                timestamp: new Date().toISOString(),
-              }}
-              isLoading
-            />
-          )}
-        </div>
-      </section>
-
-      <footer className="chat-page__footer">
-        <form className="chat-page__form" onSubmit={handleSubmit}>
-          <input
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            type="text"
-            placeholder="Ask a question..."
-            aria-label="Ask a question"
+      <section
+        ref={conversation}
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          pinnedToBottom.current =
+            element.scrollHeight - element.scrollTop - element.clientHeight < 40;
+        }}
+        className={styles.messages}
+        aria-label="Conversation"
+        aria-live="polite"
+        aria-relevant="additions"
+      >
+        {messages.length === 0 && (
+          <div className={styles.empty}>
+            <h2>Start a conversation</h2>
+            <p>Ask a question to see a demo response.</p>
+          </div>
+        )}
+        {messages.map((message) => (
+          <ChatMessage
+            key={message.id}
+            message={message}
+            isLoading={false}
+            retry={() => {
+              input.current?.focus();
+              void retryMessage(message.id);
+            }}
+            retryDisabled={isLoading}
           />
-
+        ))}
+        {isLoading && <p role="status">Preparing a demo response…</p>}
+      </section>
+      <footer className={styles.footer}>
+        <p>Demo only. Responses and sources are simulated.</p>
+        <form className={styles.form} onSubmit={handleSubmit}>
+          <label className={styles.srOnly} htmlFor="chat-question">
+            Ask a question
+          </label>
+          <input
+            id="chat-question"
+            ref={input}
+            value={inputValue}
+            onChange={(event) => setInputValue(event.target.value)}
+            placeholder="Ask a question..."
+          />
           <button
             type="submit"
             disabled={!inputValue.trim() || isLoading}
             aria-label="Send message"
           >
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M22 2 11 13"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="m22 2-7 20-4-9-9-4 20-7Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <Send size={18} aria-hidden="true" />
           </button>
         </form>
       </footer>
