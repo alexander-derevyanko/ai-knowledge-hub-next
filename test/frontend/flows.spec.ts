@@ -27,6 +27,8 @@ test('authentication, session persistence and documents', async ({ page }) => {
     buffer: Buffer.from('Isolated test document'),
   });
   await dialog.getByRole('button', { name: 'Upload', exact: true }).click();
+  await expect(dialog.getByText('Document uploaded successfully.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole('link', { name: 'Playwright document' }).click();
   await expect(page.getByRole('heading', { name: 'Playwright document' })).toBeVisible();

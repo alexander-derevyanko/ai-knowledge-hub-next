@@ -37,31 +37,65 @@ export async function fetchDocuments(
   return (await response.json()) as DocumentsResponse;
 }
 
-export async function createDocument(input: CreateDocumentInput): Promise<Document> {
+export type UploadOptions = {
+  signal: AbortSignal;
+  onProgress: (percent: number | null) => void;
+  onTransferComplete: () => void;
+};
+
+export async function createDocument(
+  input: CreateDocumentInput,
+  options: UploadOptions,
+): Promise<Document> {
   const formData = new FormData();
 
   formData.append('title', input.title);
   formData.append('category', input.category);
   formData.append('file', input.file);
 
-  let response: Response;
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    const abort = () => request.abort();
+    const cleanup = () => options.signal.removeEventListener('abort', abort);
 
-  try {
-    response = await fetch('/api/documents', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      body: formData,
-    });
-  } catch {
-    throw new Error('Unable to connect to the documents server');
-  }
+    if (options.signal.aborted) {
+      reject(new DOMException('Upload cancelled', 'AbortError'));
+      return;
+    }
 
-  if (!response.ok) {
-    throw new Error(await getApiErrorMessage(response));
-  }
-
-  return (await response.json()) as Document;
+    request.open('POST', '/api/documents');
+    request.upload.onprogress = (event) => {
+      options.onProgress(
+        event.lengthComputable && event.total > 0
+          ? Math.min(100, Math.round((event.loaded / event.total) * 100))
+          : null,
+      );
+    };
+    request.upload.onload = () => options.onTransferComplete();
+    request.onerror = () => {
+      cleanup();
+      reject(new Error('Unable to connect to the documents server'));
+    };
+    request.onabort = () => {
+      cleanup();
+      reject(new DOMException('Upload cancelled', 'AbortError'));
+    };
+    request.onload = async () => {
+      cleanup();
+      if (request.status < 200 || request.status >= 300) {
+        const response = new Response(request.responseText, { status: request.status });
+        reject(new Error(await getApiErrorMessage(response)));
+        return;
+      }
+      try {
+        resolve(JSON.parse(request.responseText) as Document);
+      } catch (error) {
+        reject(error);
+      }
+    };
+    options.signal.addEventListener('abort', abort, { once: true });
+    request.send(formData);
+  });
 }
 
 export async function deleteDocument(id: string): Promise<void> {

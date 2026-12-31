@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { UploadOptions } from '@/features/documents/api/documentsApi';
 import { useForm, useWatch } from 'react-hook-form';
 
 import type { DocumentUploadFormValues } from '@/features/documents/types/document';
@@ -17,10 +18,31 @@ const ALLOWED_FILE_EXTENSIONS = Object.values(DocumentType).map((type) => `.${ty
 
 type DocumentUploadModalProps = {
   onClose: () => void;
-  onSubmitDoc: (data: DocumentUploadFormValues) => Promise<void>;
+  onSubmitDoc: (data: DocumentUploadFormValues, options: UploadOptions) => Promise<void>;
+  onRefresh: () => void;
 };
 
-export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUploadModalProps) {
+export default function DocumentUploadModal({
+  onClose,
+  onSubmitDoc,
+  onRefresh,
+}: DocumentUploadModalProps) {
+  const [status, setStatus] = useState<
+    'idle' | 'uploading' | 'finalizing' | 'success' | 'cancelled' | 'failed'
+  >('idle');
+  const [progress, setProgress] = useState<number | null>(null);
+  const active = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      const controller = active.current;
+      active.current = null;
+      controller?.abort();
+    };
+  }, []);
   const {
     control,
     register,
@@ -41,6 +63,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
   });
 
   const selectedFile = selectedFiles?.[0];
+  const busy = isSubmitting || status === 'uploading' || status === 'finalizing';
 
   const { ref: registerFileRef, ...fileRegistration } = register('file', {
     required: 'File is required',
@@ -71,15 +94,51 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
   });
 
   const onSubmit = async (data: DocumentUploadFormValues) => {
+    if (!mounted.current || active.current || status === 'success') {
+      return;
+    }
+    const controller = new AbortController();
+    active.current = controller;
+    setStatus('uploading');
+    setProgress(null);
     clearErrors('root.server');
 
     try {
-      await onSubmitDoc(data);
-    } catch (error) {
-      setError('root.server', {
-        type: 'server',
-        message: error instanceof Error ? error.message : 'Unable to upload document',
+      await onSubmitDoc(data, {
+        signal: controller.signal,
+        onProgress: (value) => {
+          if (active.current === controller) {
+            setProgress(value);
+          }
+        },
+        onTransferComplete: () => {
+          if (active.current === controller) {
+            setStatus('finalizing');
+          }
+        },
       });
+      if (active.current === controller) {
+        setStatus('success');
+      }
+    } catch (error) {
+      if (active.current !== controller) {
+        return;
+      }
+      if (controller.signal.aborted) {
+        setStatus('cancelled');
+        onRefresh();
+      } else {
+        setStatus('failed');
+        onRefresh();
+        setError('root.server', {
+          type: 'server',
+          message: error instanceof Error ? error.message : 'Unable to upload document',
+        });
+      }
+    } finally {
+      if (active.current === controller) {
+        active.current = null;
+      }
     }
   };
 
@@ -87,7 +146,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
     <div
       className="document-upload-overlay"
       onMouseDown={(e) => {
-        if (!isSubmitting && e.target === e.currentTarget) {
+        if (!busy && e.target === e.currentTarget) {
           e.preventDefault();
           onClose();
         }
@@ -103,7 +162,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
           className="document-upload-modal__close"
           type="button"
           onClick={onClose}
-          disabled={isSubmitting}
+          disabled={busy}
           aria-label="Close modal"
         >
           &times;
@@ -115,7 +174,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
           Add a new document to your knowledge base.
         </p>
 
-        <form onSubmit={handleSubmit(onSubmit)} aria-busy={isSubmitting}>
+        <form onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
           <div className="document-upload-modal__field">
             <label htmlFor="document-title">Document title *</label>
             <input
@@ -127,7 +186,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
               type="text"
               placeholder="Enter document title"
               aria-invalid={!!errors.title}
-              disabled={isSubmitting}
+              disabled={busy}
             />
 
             {errors.title?.message && (
@@ -142,7 +201,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
               id="document-category"
               defaultValue=""
               aria-invalid={!!errors.category}
-              disabled={isSubmitting}
+              disabled={busy}
             >
               <option value="">Select category</option>
 
@@ -167,7 +226,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
               }`}
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              disabled={isSubmitting}
+              disabled={busy}
               aria-describedby={errors.file ? 'document-file-error' : undefined}
             >
               <span className="document-upload-modal__file-icon" aria-hidden="true">
@@ -207,7 +266,7 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
               id="document-file"
               type="file"
               accept={ALLOWED_FILE_EXTENSIONS.join(',')}
-              disabled={isSubmitting}
+              disabled={busy}
               aria-invalid={!!errors.file}
               aria-describedby={errors.file ? 'document-file-error' : undefined}
             />
@@ -219,6 +278,35 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
             )}
           </div>
 
+          {status === 'uploading' && (
+            <div>
+              Uploading{progress === null ? '…' : `: ${progress}%`}
+              <progress
+                aria-label="Upload progress"
+                max={100}
+                {...(progress === null ? {} : { value: progress })}
+              />
+            </div>
+          )}
+          <div role="status" aria-live="polite">
+            {status === 'uploading' && 'Upload started.'}
+            {status === 'finalizing' && 'Transfer complete. Finalizing document…'}
+            {status === 'success' && 'Document uploaded successfully.'}
+            {status === 'cancelled' &&
+              'Upload cancelled. The document may still have been created if finalization had started. Refresh the list later to check before retrying.'}
+          </div>
+          {status === 'failed' && (
+            <p>
+              The document may have been created if the response was lost. Refresh the list later to
+              check before retrying.
+            </p>
+          )}
+          {(status === 'cancelled' || status === 'failed') && (
+            <button type="button" onClick={onRefresh}>
+              Refresh document list
+            </button>
+          )}
+
           {errors.root?.server?.message && (
             <p className="document-upload-modal__error" role="alert">
               {errors.root.server.message}
@@ -229,18 +317,29 @@ export default function DocumentUploadModal({ onClose, onSubmitDoc }: DocumentUp
             <button
               className="document-upload-modal__cancel-button"
               type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
+              onClick={() => {
+                if (active.current) {
+                  active.current.abort();
+                } else {
+                  onClose();
+                }
+              }}
             >
-              Cancel
+              {busy ? 'Cancel upload' : 'Close'}
             </button>
 
             <button
               className="document-upload-modal__upload-button"
               type="submit"
-              disabled={isSubmitting}
+              disabled={busy || status === 'success'}
             >
-              {isSubmitting ? 'Uploading...' : 'Upload'}
+              {busy
+                ? 'Uploading...'
+                : status === 'failed' || status === 'cancelled'
+                  ? 'Retry upload'
+                  : status === 'success'
+                    ? 'Uploaded'
+                    : 'Upload'}
             </button>
           </div>
         </form>
