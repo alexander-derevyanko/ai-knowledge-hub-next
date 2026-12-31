@@ -33,20 +33,29 @@ export class HealthService {
       for (const listener of check.listeners) listener(healthy);
       check.listeners.clear();
     };
-    void Promise.resolve().then(operation).then(() => finish(true), () => finish(false));
+    void Promise.resolve()
+      .then(operation)
+      .then(
+        () => finish(true),
+        () => finish(false),
+      );
     return check;
   }
 
   ready(): Promise<{ status: string }> {
     this.databaseCheck ??= this.startCheck(
       () => this.prisma.$queryRaw`SELECT 1`,
-      () => { this.databaseCheck = undefined; },
+      () => {
+        this.databaseCheck = undefined;
+      },
     );
     this.redisCheck ??= this.startCheck(
       async () => {
         if ((await this.redis.ping()) !== 'PONG') throw new Error('Unexpected Redis response');
       },
-      () => { this.redisCheck = undefined; },
+      () => {
+        this.redisCheck = undefined;
+      },
     );
     const checks = [this.databaseCheck, this.redisCheck];
 

@@ -85,3 +85,13 @@ current configuration enforces this contextual spacing. ESLint can express
 statement-padding rules, but fixed rules cannot reliably infer intent and can
 conflict with formatting; the installed Oxlint rule list has no matching padding
 rule. Review changed code for readability rather than adding a rule or dependency.
+
+For example, separate a guard from the main path, but keep a trivial return
+compact:
+
+```ts
+if (!user) return null;
+
+const profile = toProfile(user);
+return profile;
+```

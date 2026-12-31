@@ -1,0 +1,7 @@
+{
+  "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
+    "node_modules/.bin/prettier --write",
+    "node scripts/lint-staged.mjs"
+  ],
+  "*.{json,css,scss,md,yml,yaml}": "node_modules/.bin/prettier --write"
+}
