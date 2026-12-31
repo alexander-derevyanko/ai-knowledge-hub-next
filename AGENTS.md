@@ -85,6 +85,7 @@ Do not overwrite or revert existing user changes.
 - Inspect the current branch and working tree before making changes.
 - Follow the task-focused branch and Pull Request workflow in [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 - Use a task-specific branch for changes and submit changes through a Pull Request.
+- When authorized to create a Pull Request, own required hosted CI until all required checks pass on the latest PR HEAD or a concrete blocker is reported. Diagnose and resolve failures within the approved scope.
 - Require human review before merging, including for AI-generated changes.
 - Only a human may merge.
 - Keep changes small, focused, and independently verifiable.
