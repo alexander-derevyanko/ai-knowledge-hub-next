@@ -43,12 +43,24 @@ test('upload finalization, cancellation, failure and retry', async ({ page }) =>
       await route.abort().catch(() => {});
     } else if (attempts === 2) {
       await route.fulfill({ status: 400, json: { message: 'Upload rejected' } });
+    } else if (attempts === 3) {
+      await route.fulfill({
+        status: 502,
+        json: { code: 'BACKEND_UNAVAILABLE', message: 'Unavailable' },
+      });
     } else {
       await route.continue();
     }
   });
   await dialog.getByRole('button', { name: 'Upload', exact: true }).click();
   await expect(dialog.getByLabel('Upload progress')).toBeVisible();
+  await page.evaluate(() => {
+    const upload = (window as unknown as { testUpload: XMLHttpRequest }).testUpload.upload;
+    upload.dispatchEvent(
+      new ProgressEvent('progress', { lengthComputable: true, loaded: 999, total: 1000 }),
+    );
+  });
+  await expect(dialog.getByLabel('Upload progress')).toHaveAttribute('value', '99');
   await page.evaluate(() => {
     (window as unknown as { testUpload: XMLHttpRequest }).testUpload.upload.dispatchEvent(
       new ProgressEvent('load'),
@@ -63,10 +75,13 @@ test('upload finalization, cancellation, failure and retry', async ({ page }) =>
   release?.();
   await dialog.getByRole('button', { name: 'Retry upload' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Upload rejected');
+  await expect(dialog.getByText(/response was lost/)).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Retry upload' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Unavailable');
   await expect(dialog.getByText(/response was lost/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Retry upload' }).click();
   await expect(dialog.getByText('Document uploaded successfully.')).toBeVisible();
-  expect(attempts).toBe(3);
+  expect(attempts).toBe(4);
 });
 
 test('cancelling a real in-progress upload removes the staged file', async ({ page, context }) => {

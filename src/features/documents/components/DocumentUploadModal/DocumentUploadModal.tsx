@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { UploadOptions } from '@/features/documents/api/documentsApi';
 import { useForm, useWatch } from 'react-hook-form';
+
+import type { UploadOptions } from '@/features/documents/api/documentsApi';
+import { ApiError } from '@/shared/api/apiError';
 
 import type { DocumentUploadFormValues } from '@/features/documents/types/document';
 import { DocumentCategory, DocumentType } from '@/shared/types/document';
@@ -11,6 +13,17 @@ import { getDocType } from '@/shared/utils/getDocType';
 import { formatFileSize } from '@/shared/utils/formatFileSize';
 
 import './DocumentUploadModal.css';
+
+enum UploadStatus {
+  Idle = 'idle',
+  Uploading = 'uploading',
+  Finalizing = 'finalizing',
+  Success = 'success',
+  Cancelled = 'cancelled',
+  Failed = 'failed',
+}
+
+const CONFIRMED_REJECTION_STATUSES = new Set([400, 401, 403, 404, 413, 415, 422]);
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
@@ -27,22 +40,24 @@ export default function DocumentUploadModal({
   onSubmitDoc,
   onRefresh,
 }: DocumentUploadModalProps) {
-  const [status, setStatus] = useState<
-    'idle' | 'uploading' | 'finalizing' | 'success' | 'cancelled' | 'failed'
-  >('idle');
+  const [status, setStatus] = useState<UploadStatus>(UploadStatus.Idle);
+  const [uncertainOutcome, setUncertainOutcome] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const active = useRef<AbortController | null>(null);
   const mounted = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
+
     return () => {
       mounted.current = false;
+
       const controller = active.current;
       active.current = null;
       controller?.abort();
     };
   }, []);
+
   const {
     control,
     register,
@@ -63,7 +78,8 @@ export default function DocumentUploadModal({
   });
 
   const selectedFile = selectedFiles?.[0];
-  const busy = isSubmitting || status === 'uploading' || status === 'finalizing';
+  const busy =
+    isSubmitting || status === UploadStatus.Uploading || status === UploadStatus.Finalizing;
 
   const { ref: registerFileRef, ...fileRegistration } = register('file', {
     required: 'File is required',
@@ -94,13 +110,15 @@ export default function DocumentUploadModal({
   });
 
   const onSubmit = async (data: DocumentUploadFormValues) => {
-    if (!mounted.current || active.current || status === 'success') {
+    if (!mounted.current || active.current || status === UploadStatus.Success) {
       return;
     }
+
     const controller = new AbortController();
     active.current = controller;
-    setStatus('uploading');
+    setStatus(UploadStatus.Uploading);
     setProgress(null);
+    setUncertainOutcome(false);
     clearErrors('root.server');
 
     try {
@@ -113,23 +131,34 @@ export default function DocumentUploadModal({
         },
         onTransferComplete: () => {
           if (active.current === controller) {
-            setStatus('finalizing');
+            setStatus(UploadStatus.Finalizing);
           }
         },
       });
+
       if (active.current === controller) {
-        setStatus('success');
+        setStatus(UploadStatus.Success);
       }
     } catch (error) {
       if (active.current !== controller) {
         return;
       }
+
       if (controller.signal.aborted) {
-        setStatus('cancelled');
+        setStatus(UploadStatus.Cancelled);
         onRefresh();
       } else {
-        setStatus('failed');
-        onRefresh();
+        const uncertain = !(
+          error instanceof ApiError && CONFIRMED_REJECTION_STATUSES.has(error.statusCode)
+        );
+
+        setStatus(UploadStatus.Failed);
+        setUncertainOutcome(uncertain);
+
+        if (uncertain) {
+          onRefresh();
+        }
+
         setError('root.server', {
           type: 'server',
           message: error instanceof Error ? error.message : 'Unable to upload document',
@@ -278,7 +307,7 @@ export default function DocumentUploadModal({
             )}
           </div>
 
-          {status === 'uploading' && (
+          {status === UploadStatus.Uploading && (
             <div>
               Uploading{progress === null ? '…' : `: ${progress}%`}
               <progress
@@ -288,20 +317,24 @@ export default function DocumentUploadModal({
               />
             </div>
           )}
+
           <div role="status" aria-live="polite">
-            {status === 'uploading' && 'Upload started.'}
-            {status === 'finalizing' && 'Transfer complete. Finalizing document…'}
-            {status === 'success' && 'Document uploaded successfully.'}
-            {status === 'cancelled' &&
+            {status === UploadStatus.Uploading && 'Upload started.'}
+            {status === UploadStatus.Finalizing && 'Transfer complete. Finalizing document…'}
+            {status === UploadStatus.Success && 'Document uploaded successfully.'}
+            {status === UploadStatus.Cancelled &&
               'Upload cancelled. The document may still have been created if finalization had started. Refresh the list later to check before retrying.'}
           </div>
-          {status === 'failed' && (
+
+          {status === UploadStatus.Failed && uncertainOutcome && (
             <p>
               The document may have been created if the response was lost. Refresh the list later to
               check before retrying.
             </p>
           )}
-          {(status === 'cancelled' || status === 'failed') && (
+
+          {(status === UploadStatus.Cancelled ||
+            (status === UploadStatus.Failed && uncertainOutcome)) && (
             <button type="button" onClick={onRefresh}>
               Refresh document list
             </button>
@@ -331,13 +364,13 @@ export default function DocumentUploadModal({
             <button
               className="document-upload-modal__upload-button"
               type="submit"
-              disabled={busy || status === 'success'}
+              disabled={busy || status === UploadStatus.Success}
             >
               {busy
                 ? 'Uploading...'
-                : status === 'failed' || status === 'cancelled'
+                : status === UploadStatus.Failed || status === UploadStatus.Cancelled
                   ? 'Retry upload'
-                  : status === 'success'
+                  : status === UploadStatus.Success
                     ? 'Uploaded'
                     : 'Upload'}
             </button>

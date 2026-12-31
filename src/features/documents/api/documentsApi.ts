@@ -60,6 +60,7 @@ export async function createDocument(
 
     if (options.signal.aborted) {
       reject(new DOMException('Upload cancelled', 'AbortError'));
+
       return;
     }
 
@@ -67,7 +68,7 @@ export async function createDocument(
     request.upload.onprogress = (event) => {
       options.onProgress(
         event.lengthComputable && event.total > 0
-          ? Math.min(100, Math.round((event.loaded / event.total) * 100))
+          ? Math.min(100, Math.floor((event.loaded / event.total) * 100))
           : null,
       );
     };
@@ -82,17 +83,24 @@ export async function createDocument(
     };
     request.onload = async () => {
       cleanup();
-      if (request.status < 200 || request.status >= 300) {
-        const response = new Response(request.responseText, { status: request.status });
-        reject(new Error(await getApiErrorMessage(response)));
-        return;
-      }
+
       try {
+        if (request.status === 0) {
+          throw new Error('Unable to connect to the documents server');
+        }
+
+        if (request.status < 200 || request.status >= 300) {
+          const response = new Response(request.responseText, { status: request.status });
+
+          throw await getApiError(response);
+        }
+
         resolve(JSON.parse(request.responseText) as Document);
       } catch (error) {
         reject(error);
       }
     };
+
     options.signal.addEventListener('abort', abort, { once: true });
     request.send(formData);
   });
