@@ -18,23 +18,23 @@ Detailed release history is maintained in [CHANGELOG.md](../CHANGELOG.md).
 
 Milestones represent development phases rather than strict calendar deadlines.
 
-| Milestone      | Focus                                              | Status      |
-| -------------- | -------------------------------------------------- | ----------- |
-| Week 1         | React and TypeScript Foundation                    | Completed   |
-| Week 2         | Next.js App Router                                 | Completed   |
-| Week 3         | NestJS, PostgreSQL, and Redis                      | Completed   |
-| Week 4         | Frontend and Backend Integration                   | Completed   |
-| Week 5         | Document Upload and Storage                        | Completed   |
-| Intermediate   | Engineering Foundation and AI-Assisted Development | In Progress |
-| Parallel Track | Frontend Redesign and Design System                | Planned     |
-| Week 6         | Document Processing and Text Extraction            | Planned     |
-| Week 7         | Background Jobs                                    | Planned     |
-| Week 8         | Embeddings and Vector Search                       | Planned     |
-| Week 9         | RAG Pipeline                                       | Planned     |
-| Week 10        | AI Chat                                            | Planned     |
-| Week 11        | Agents                                             | Planned     |
-| Week 12        | MCP Integrations                                   | Planned     |
-| Week 13        | Evaluation, Production, and Portfolio              | Planned     |
+| Milestone      | Focus                                              | Status    |
+| -------------- | -------------------------------------------------- | --------- |
+| Week 1         | React and TypeScript Foundation                    | Completed |
+| Week 2         | Next.js App Router                                 | Completed |
+| Week 3         | NestJS, PostgreSQL, and Redis                      | Completed |
+| Week 4         | Frontend and Backend Integration                   | Completed |
+| Week 5         | Document Upload and Storage                        | Completed |
+| Intermediate   | Engineering Foundation and AI-Assisted Development | Completed |
+| Parallel Track | Frontend Redesign and Design System                | Planned   |
+| Week 6         | Document Processing and Text Extraction            | Planned   |
+| Week 7         | Background Jobs                                    | Planned   |
+| Week 8         | Embeddings and Vector Search                       | Planned   |
+| Week 9         | RAG Pipeline                                       | Planned   |
+| Week 10        | AI Chat                                            | Planned   |
+| Week 11        | Agents                                             | Planned   |
+| Week 12        | MCP Integrations                                   | Planned   |
+| Week 13        | Evaluation, Production, and Portfolio              | Planned   |
 
 ## Engineering Foundation and AI-Assisted Development
 
@@ -42,7 +42,7 @@ This intermediate milestone establishes the engineering practices, development t
 
 It takes place after Week 5 and before Week 6.
 
-Engineering Foundation is in progress. Blocks A through D are completed.
+Engineering Foundation is completed. Blocks A through E are completed.
 
 ### A. AI-Assisted Development Setup — Completed
 
@@ -84,7 +84,7 @@ Existing release management practices remain in place.
 
 ### GitHub Issues Migration
 
-Active task management has moved to GitHub Issues as part of Engineering Foundation. [GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) are the source of truth for active tasks, priorities, and task-level completion. Engineering Foundation remains in progress.
+Active task management has moved to GitHub Issues as part of Engineering Foundation. [GitHub Issues](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues) are the source of truth for active tasks, priorities, and task-level completion.
 
 ### D. Regression Testing Foundation — Completed
 
@@ -92,9 +92,9 @@ Establish repeatable regression verification and an isolated automated testing f
 
 The isolated real-provider and Playwright browser suites run in the CI Integration job alongside the frontend, backend, and container checks. See [testing guidance](TESTING.md) for coverage and prerequisites.
 
-### E. Streaming Document Upload
+### E. Streaming Document Upload — Completed
 
-Study and implement streaming uploads with progress, cancellation, validation, and storage consistency. See [Issue #16](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/16).
+Implemented streaming uploads with progress, cancellation, validation, and storage consistency. See [Issue #16](https://github.com/alexander-derevyanko/ai-knowledge-hub-next/issues/16).
 
 ## Parallel Track — Frontend Redesign and Design System
 

@@ -3,10 +3,7 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 
-import type {
-  DocumentsResponse,
-  DocumentUploadFormValues,
-} from '@/features/documents/types/document';
+import type { DocumentsResponse } from '@/features/documents/types/document';
 
 import { useDocuments } from '../../hooks/useDocuments';
 import DocumentFilters from '../DocumentFilters/DocumentFilters';
@@ -38,13 +35,8 @@ export default function DocumentsClient({ initialData }: DocumentsClientProps) {
     handleSortOption,
     handlePageChange,
     handleDocumentUpload,
+    refreshDocuments,
   } = useDocuments({ initialData });
-
-  const handleUploadSubmit = async (data: DocumentUploadFormValues) => {
-    await handleDocumentUpload(data);
-
-    setIsUploadModalOpen(false);
-  };
 
   return (
     <>
@@ -81,7 +73,8 @@ export default function DocumentsClient({ initialData }: DocumentsClientProps) {
       {isUploadModalOpen && (
         <DocumentUploadModal
           onClose={() => setIsUploadModalOpen(false)}
-          onSubmitDoc={handleUploadSubmit}
+          onSubmitDoc={handleDocumentUpload}
+          onRefresh={refreshDocuments}
         />
       )}
     </>

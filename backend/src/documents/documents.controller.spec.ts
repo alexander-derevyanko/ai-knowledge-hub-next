@@ -1,3 +1,4 @@
+import type { Request } from 'express';
 import { ForbiddenException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -54,11 +55,17 @@ const userWithTwoOrganizations = {
 } as AuthenticatedUser;
 
 const uploadedPdfFile = {
-  originalname: 'nestjs-architecture.pdf',
-  mimetype: 'application/pdf',
-  size: 1024,
-  buffer: Buffer.from('%PDF-1.7\nTest PDF content'),
-} as Express.Multer.File;
+  upload: {
+    storageKey: 'aa/test-key',
+    metadata: {
+      fileName: 'nestjs-architecture.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 1024,
+      type: 'PDF',
+    },
+    discard: vi.fn(),
+  },
+} as const;
 
 describe('DocumentsController', () => {
   const documentsService = {
@@ -136,6 +143,20 @@ describe('DocumentsController', () => {
   });
 
   describe('createDocument', () => {
+    it('does not start insertion if the response is already closed', () => {
+      const request = { res: { destroyed: true } } as Request;
+
+      expect(() =>
+        controller.createDocument(
+          uploadedPdfFile,
+          {} as CreateDocumentDto,
+          userWithOneOrganization,
+          request,
+        ),
+      ).toThrow('Request aborted');
+      expect(documentsService.createDocument).not.toHaveBeenCalled();
+    });
+
     it('should derive organizationId and uploadedById from the authenticated user context', async () => {
       const dto = {
         title: 'NestJS Architecture',
@@ -145,12 +166,12 @@ describe('DocumentsController', () => {
       const expectedInput: CreateDocumentInput = {
         title: dto.title,
         category: dto.category,
-        file: uploadedPdfFile,
+        upload: uploadedPdfFile.upload,
         organizationId: organizationA.id,
         uploadedById: userWithOneOrganization.id,
       };
 
-      await controller.createDocument(uploadedPdfFile, dto, userWithOneOrganization);
+      await controller.createDocument(uploadedPdfFile, dto, userWithOneOrganization, {} as Request);
 
       expect(documentsService.createDocument).toHaveBeenCalledWith(expectedInput);
     });

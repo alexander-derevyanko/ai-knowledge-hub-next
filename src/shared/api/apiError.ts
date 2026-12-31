@@ -14,6 +14,7 @@ export class ApiError extends Error {
     message: string,
     public readonly statusCode: number,
     public readonly code?: string,
+    public readonly details?: ApiErrorDetail[],
   ) {
     super(message);
 
@@ -35,7 +36,7 @@ export async function getApiError(response: Response): Promise<ApiError> {
       ? `${message}: ${details}`
       : message || `Request failed with status ${response.status}`;
 
-  return new ApiError(errorMessage, response.status, body?.code);
+  return new ApiError(errorMessage, response.status, body?.code, body?.details);
 }
 
 export async function getApiErrorMessage(response: Response): Promise<string> {

@@ -123,6 +123,8 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
     buffer: Buffer.from('Pilot upload'),
   });
   await upload.getByRole('button', { name: 'Upload', exact: true }).click();
+  await expect(upload.getByText('Document uploaded successfully.')).toBeVisible();
+  await upload.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(upload).toBeHidden();
   await page.getByRole('link', { name: 'Pilot mobile document' }).click();
   await expect(page.getByRole('heading', { name: 'Pilot mobile document' })).toBeVisible();

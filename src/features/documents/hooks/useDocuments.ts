@@ -3,7 +3,11 @@
 import type { ChangeEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
-import { createDocument, fetchDocuments } from '@/features/documents/api/documentsApi';
+import {
+  createDocument,
+  fetchDocuments,
+  type UploadOptions,
+} from '@/features/documents/api/documentsApi';
 import type {
   CreateDocumentInput,
   DocumentUploadFormValues,
@@ -117,7 +121,10 @@ export function useDocuments({ initialData }: UseDocumentsOptions) {
     setPage(nextPage);
   };
 
-  const handleDocumentUpload = async (data: DocumentUploadFormValues): Promise<void> => {
+  const handleDocumentUpload = async (
+    data: DocumentUploadFormValues,
+    options: UploadOptions,
+  ): Promise<void> => {
     const file = data.file[0];
 
     if (!file) {
@@ -130,7 +137,7 @@ export function useDocuments({ initialData }: UseDocumentsOptions) {
       file,
     };
 
-    await createDocument(input);
+    await createDocument(input, options);
 
     setPage(1);
     setRefreshKey((currentKey) => currentKey + 1);
@@ -150,5 +157,6 @@ export function useDocuments({ initialData }: UseDocumentsOptions) {
     handleSortOption,
     handlePageChange,
     handleDocumentUpload,
+    refreshDocuments: () => setRefreshKey((key) => key + 1),
   };
 }

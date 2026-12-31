@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { open, mkdir, rm, writeFile } from 'node:fs/promises';
+import { open, mkdir, rm } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { Readable } from 'node:stream';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 import { StorageService } from './storage.service.js';
 
@@ -12,6 +13,7 @@ const STORAGE_KEY_PATTERN =
 
 @Injectable()
 export class LocalStorageService extends StorageService {
+  private readonly logger = new Logger(LocalStorageService.name);
   private readonly uploadsDirectory: string;
 
   constructor(configService: ConfigService) {
@@ -23,14 +25,48 @@ export class LocalStorageService extends StorageService {
     );
   }
 
-  async save(content: Buffer): Promise<string> {
+  save(content: Buffer): Promise<string> {
+    return this.saveStream(Readable.from([content]));
+  }
+
+  async saveStream(content: Readable, signal?: AbortSignal): Promise<string> {
     const fileId = randomUUID();
     const storageKey = `${fileId.slice(0, 2)}/${fileId}`;
 
     const filePath = this.resolveStoragePath(storageKey);
 
-    await mkdir(dirname(filePath), { recursive: true });
-    await writeFile(filePath, content, { flag: 'wx' });
+    let created = false;
+
+    try {
+      // Attach the pipeline before asynchronous setup so it observes source
+      // errors and cancellation even while the file is being opened.
+      await pipeline(
+        content,
+        async (source, { signal: writeSignal }: { signal?: AbortSignal } = {}) => {
+          await mkdir(dirname(filePath), { recursive: true });
+          writeSignal?.throwIfAborted();
+
+          const handle = await open(filePath, 'wx');
+          created = true;
+
+          await pipeline(source, handle.createWriteStream(), { signal: writeSignal });
+        },
+        { signal },
+      );
+    } catch (error) {
+      if (created) {
+        try {
+          await this.delete(storageKey);
+        } catch (cleanupError) {
+          this.logger.error(
+            `Failed to clean up partial file: ${storageKey}`,
+            cleanupError instanceof Error ? cleanupError.stack : undefined,
+          );
+        }
+      }
+
+      throw error;
+    }
 
     return storageKey;
   }
