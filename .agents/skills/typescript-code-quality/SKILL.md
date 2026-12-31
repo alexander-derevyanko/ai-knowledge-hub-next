@@ -74,10 +74,10 @@ project-verification when application verification is needed.
 
 ## Project code style
 
-Inspect representative nearby code and preserve its conventions. Group related
-declarations and statements; separate logical blocks such as guards,
-transformations, side effects, and returns with blank lines where they improve
-readability. Keep trivial functions concise and avoid unrelated formatting.
+Inspect representative nearby code and preserve its conventions. Use braces for
+control-flow statements. Group related declarations and statements; separate
+logical blocks and final returns from preceding operations with blank lines.
+Avoid unrelated formatting.
 
 Prettier formats syntax but does not infer logical blocks. The frontend uses
 ESLint with eslint-config-prettier; the backend uses type-aware Oxlint. Neither
@@ -86,12 +86,18 @@ statement-padding rules, but fixed rules cannot reliably infer intent and can
 conflict with formatting; the installed Oxlint rule list has no matching padding
 rule. Review changed code for readability rather than adding a rule or dependency.
 
-For example, separate a guard from the main path, but keep a trivial return
-compact:
+For example:
 
 ```ts
-if (!user) return null;
+async function getProfile(userId: string): Promise<Profile | null> {
+  const user = await usersService.findById(userId);
 
-const profile = toProfile(user);
-return profile;
+  if (!user) {
+    return null;
+  }
+
+  const profile = toProfile(user);
+
+  return profile;
+}
 ```

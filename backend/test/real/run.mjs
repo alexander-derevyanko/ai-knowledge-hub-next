@@ -39,7 +39,9 @@ const env = {
   POSTGRES_DB: 'akh_test',
 };
 for (const key of Object.keys(env)) {
-  if (key.startsWith('COMPOSE_')) delete env[key];
+  if (key.startsWith('COMPOSE_')) {
+    delete env[key];
+  }
 }
 for (const key of ['DOCKER_CONTEXT', 'DOCKER_HOST', 'DOCKER_TLS', 'DOCKER_TLS_VERIFY']) {
   delete env[key];
@@ -55,7 +57,9 @@ for (const [signal, code] of [
   process.on(signal, () => {
     interrupted ||= code;
     const reason = new Error(`Interrupted by ${signal}`);
-    if (frontendMode) reason.exitCode = code;
+    if (frontendMode) {
+      reason.exitCode = code;
+    }
     cancellation.abort(reason);
   });
 }
@@ -101,9 +105,13 @@ async function localEndpoint() {
           ),
         );
   const socket = /^unix:\/\/(\/[^?#\r\n]+)$/.exec(host)?.[1];
-  if (!socket) throw new Error('Real-provider tests require a local Docker Unix socket');
+  if (!socket) {
+    throw new Error('Real-provider tests require a local Docker Unix socket');
+  }
   const path = realpathSync(socket);
-  if (!statSync(path).isSocket()) throw new Error('Docker endpoint is not a Unix socket');
+  if (!statSync(path).isSocket()) {
+    throw new Error('Docker endpoint is not a Unix socket');
+  }
   return `unix://${path}`;
 }
 
@@ -136,7 +144,9 @@ async function removeOwned(kind, id) {
   }
   if (kind === 'volume') {
     const service = SERVICES[volumes.indexOf(id)]?.name;
-    if (!service) throw new Error(`Refusing to remove unexpected volume ${id}`);
+    if (!service) {
+      throw new Error(`Refusing to remove unexpected volume ${id}`);
+    }
     verifyVolume(resource, context, service);
   } else if (resource.Id !== id) {
     throw new Error(`Unexpected ${kind} ID during cleanup: ${id}`);
@@ -155,7 +165,9 @@ function cleanupFailure(error) {
 
 function removeTempDirectory(dir, original) {
   const current = lstatSync(dir, { throwIfNoEntry: false });
-  if (!current) return;
+  if (!current) {
+    return;
+  }
   if (!current.isDirectory() || current.dev !== original?.dev || current.ino !== original?.ino) {
     throw new Error(`Refusing to remove a replaced temporary directory: ${dir}`);
   }
@@ -174,7 +186,9 @@ try {
   console.log(`Isolated test project: ${project}; temporary directory: ${context.dir}`);
 
   for (const [, args] of resourceLists) {
-    if ((await listResources(args)).length) throw new Error('Refusing an existing Compose project');
+    if ((await listResources(args)).length) {
+      throw new Error('Refusing an existing Compose project');
+    }
   }
   for (const [kind, names] of [
     ['volume', volumes],
@@ -228,7 +242,9 @@ try {
   const readyDeadline = Date.now() + 90000;
   for (;;) {
     const containers = JSON.parse(await docker(['container', 'inspect', ...context.ids]));
-    if (containers.every(({ State }) => State.Health?.Status === 'healthy')) break;
+    if (containers.every(({ State }) => State.Health?.Status === 'healthy')) {
+      break;
+    }
     if (
       Date.now() >= readyDeadline ||
       containers.some(({ State }) => !State.Running || State.Health?.Status === 'unhealthy')

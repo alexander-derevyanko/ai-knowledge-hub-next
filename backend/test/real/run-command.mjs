@@ -2,12 +2,16 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 
 function signalGroup(pid, signal) {
-  if (!pid) return false;
+  if (!pid) {
+    return false;
+  }
   try {
     process.kill(-pid, signal);
     return true;
   } catch (error) {
-    if (error.code !== 'ESRCH') throw error;
+    if (error.code !== 'ESRCH') {
+      throw error;
+    }
     return false;
   }
 }
@@ -52,8 +56,11 @@ export async function runCommand(
   };
   const deadline = setTimeout(() => {
     failure ||= new Error(`${executable} timed out after ${timeout} ms`);
-    if (gracefulShutdown) terminateGroup();
-    else signalGroup(child.pid, 'SIGKILL');
+    if (gracefulShutdown) {
+      terminateGroup();
+    } else {
+      signalGroup(child.pid, 'SIGKILL');
+    }
   }, timeout);
   signal?.addEventListener('abort', abort, { once: true });
 
@@ -64,7 +71,9 @@ export async function runCommand(
         done([null, null]);
       });
       child.once('exit', (code, exitSignal) => {
-        if (gracefulShutdown) signal?.removeEventListener('abort', abort);
+        if (gracefulShutdown) {
+          signal?.removeEventListener('abort', abort);
+        }
         done([code, exitSignal]);
       });
     });
@@ -74,7 +83,9 @@ export async function runCommand(
     terminateGroup();
     const reapDeadline = performance.now() + (gracefulShutdown?.timeout ?? 1000) + 1000;
     while (!closed || signalGroup(child.pid, 0)) {
-      if (performance.now() >= reapDeadline) break;
+      if (performance.now() >= reapDeadline) {
+        break;
+      }
       await delay(25);
     }
     if (signalGroup(child.pid, 0)) {
@@ -82,7 +93,9 @@ export async function runCommand(
       signalGroup(child.pid, 'SIGKILL');
       const forceDeadline = performance.now() + 2000;
       while (!closed || signalGroup(child.pid, 0)) {
-        if (performance.now() >= forceDeadline) break;
+        if (performance.now() >= forceDeadline) {
+          break;
+        }
         await delay(25);
       }
     }
@@ -94,10 +107,15 @@ export async function runCommand(
           exitCode: code || 1,
         },
       );
-      if (failure || code) console.error(cleanupError);
-      else throw cleanupError;
+      if (failure || code) {
+        console.error(cleanupError);
+      } else {
+        throw cleanupError;
+      }
     }
-    if (failure) throw failure;
+    if (failure) {
+      throw failure;
+    }
     if (code !== 0) {
       throw Object.assign(new Error(`${executable} failed (${exitSignal ?? code})`), {
         exitCode: code ?? 1,

@@ -54,7 +54,9 @@ test('pilot shell, appearance and responsive dashboard', async ({ page }, testIn
         (element) => [element, parseFloat(getComputedStyle(element).fontSize)] as const,
       );
 
-      for (const [element, size] of sizes) element.style.fontSize = `${size * 2}px`;
+      for (const [element, size] of sizes) {
+        element.style.fontSize = `${size * 2}px`;
+      }
     });
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))

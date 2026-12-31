@@ -106,7 +106,9 @@ test('settings identity and theme, and demo chat retry', async ({ page }, testIn
           .match(/[\d.]+/g)
           ?.slice(0, 3)
           .map(Number);
-        if (!channels || channels.length !== 3) throw new Error(`Unexpected color: ${color}`);
+        if (!channels || channels.length !== 3) {
+          throw new Error(`Unexpected color: ${color}`);
+        }
         const linear = channels.map((value) => {
           const channel = value / 255;
           return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -115,7 +117,9 @@ test('settings identity and theme, and demo chat retry', async ({ page }, testIn
       };
       const text = luminance(getComputedStyle(element).color);
       const parent = element.parentElement;
-      if (!parent) throw new Error('Timestamp has no message bubble');
+      if (!parent) {
+        throw new Error('Timestamp has no message bubble');
+      }
       const background = luminance(getComputedStyle(parent).backgroundColor);
       return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
     });

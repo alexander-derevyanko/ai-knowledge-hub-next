@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
 
   {
     rules: {
+      curly: ['error', 'all'],
       'object-shorthand': ['error', 'always'],
       'no-else-return': 'error',
     },

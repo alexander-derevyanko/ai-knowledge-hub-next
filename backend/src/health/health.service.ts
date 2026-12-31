@@ -30,7 +30,9 @@ export class HealthService {
     const check: DependencyCheck = { listeners: new Set() };
     const finish = (healthy: boolean) => {
       clear();
-      for (const listener of check.listeners) listener(healthy);
+      for (const listener of check.listeners) {
+        listener(healthy);
+      }
       check.listeners.clear();
     };
     void Promise.resolve()
@@ -51,7 +53,9 @@ export class HealthService {
     );
     this.redisCheck ??= this.startCheck(
       async () => {
-        if ((await this.redis.ping()) !== 'PONG') throw new Error('Unexpected Redis response');
+        if ((await this.redis.ping()) !== 'PONG') {
+          throw new Error('Unexpected Redis response');
+        }
       },
       () => {
         this.redisCheck = undefined;
@@ -63,16 +67,26 @@ export class HealthService {
       let remaining = checks.length;
       const finish = (healthy: boolean) => {
         clearTimeout(timer);
-        for (const check of checks) check.listeners.delete(onResult);
-        if (healthy) resolve({ status: 'ok' });
-        else reject(new ServiceUnavailableException('Service unavailable'));
+        for (const check of checks) {
+          check.listeners.delete(onResult);
+        }
+        if (healthy) {
+          resolve({ status: 'ok' });
+        } else {
+          reject(new ServiceUnavailableException('Service unavailable'));
+        }
       };
       const onResult = (healthy: boolean) => {
-        if (!healthy) finish(false);
-        else if (--remaining === 0) finish(true);
+        if (!healthy) {
+          finish(false);
+        } else if (--remaining === 0) {
+          finish(true);
+        }
       };
       const timer = setTimeout(() => finish(false), READINESS_TIMEOUT_MS);
-      for (const check of checks) check.listeners.add(onResult);
+      for (const check of checks) {
+        check.listeners.add(onResult);
+      }
     });
   }
 }

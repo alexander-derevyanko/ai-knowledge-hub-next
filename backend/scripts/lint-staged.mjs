@@ -7,5 +7,7 @@ const result = spawnSync('node_modules/.bin/oxlint', ['--type-aware', ...process
   stdio: 'inherit',
 });
 
-if (result.error) console.error(result.error);
+if (result.error) {
+  console.error(result.error);
+}
 process.exit(result.status ?? 1);

@@ -24,7 +24,9 @@ export default function UserMenu({
 
   useEffect(() => {
     function outside(event: MouseEvent) {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+      if (event.target instanceof Node && !root.current?.contains(event.target)) {
+        setOpen(false);
+      }
     }
 
     document.addEventListener('mousedown', outside);
@@ -38,7 +40,9 @@ export default function UserMenu({
       ref={root}
       data-account-open={open ? '' : undefined}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
@@ -110,7 +114,9 @@ export default function UserMenu({
               setIsOpen={(value) => {
                 setOpen(value);
 
-                if (!value) onNavigate?.();
+                if (!value) {
+                  onNavigate?.();
+                }
               }}
             />
           </div>

@@ -70,7 +70,9 @@ export default function Sidebar({ user }: { user: UserIdentity }) {
             className={styles.drawer}
             data-pilot
             onEscapeKeyDown={(event) => {
-              if (document.activeElement?.closest('[data-account-open]')) event.preventDefault();
+              if (document.activeElement?.closest('[data-account-open]')) {
+                event.preventDefault();
+              }
             }}
           >
             <div className={styles.drawerHeader}>
